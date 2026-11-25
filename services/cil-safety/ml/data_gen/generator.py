@@ -54,6 +54,8 @@ from ml.config import (  # noqa: E402
 # Study-level constants
 # ---------------------------------------------------------------------------
 ARMS: list[str] = [INVESTIGATIONAL_ARM, CONTROL_ARM]
+INVESTIGATIONAL_EXTRT: str = "RZ-SIM-IMP-001 (Ac-225 Investigational)"
+CONTROL_EXTRT: str = "Standard of Care (Non-Radiopharmaceutical)"
 DISCLAIMER_TEXT: str = "FICTIONAL SIMULATION - NOT A CLINICAL PROTOCOL"
 
 # Seriousness probability by CTCAE grade — correlated yet intentionally NOT
@@ -408,11 +410,51 @@ class ClinicalDataGenerator:
         # Protected ground-truth trackers (never written to synthetic CSVs)
         self._planted_reconciliation_gaps: list[dict] = []
         self._planted_lb_abnormals: list[dict] = []
+        self._incidental_grade_2_plus_lb_abnormals: list[dict] = []
         self._ae_ground_truth_labels: dict[str, dict] = {}
         self._ambiguous_verbatims: list[dict] = []
         self._mixed_unit_records: list[dict] = []
         self._partial_dates: list[dict] = []
         self._matched_aeseq_by_usubjid: dict[str, int] = {}
+
+    @staticmethod
+    def _canonical_ctcae_grade(
+        test_name: str,
+        canon_val: float,
+        canon_lo: float,
+    ) -> Optional[int]:
+        """Compute deterministic CTCAE v5 grade in canonical units (None if PENDING)."""
+        if test_name == "PLATELETS":
+            if canon_val < 25.0:
+                return 4
+            if canon_val < 50.0:
+                return 3
+            if canon_val < 75.0:
+                return 2
+            return 1 if canon_val < canon_lo else 0
+        if test_name == "NEUTROPHILS":
+            if canon_val < 0.5:
+                return 4
+            if canon_val < 1.0:
+                return 3
+            if canon_val < 1.5:
+                return 2
+            return 1 if canon_val < canon_lo else 0
+        if test_name == "LYMPHOCYTES":
+            if canon_val < 0.2:
+                return 4
+            if canon_val < 0.5:
+                return 3
+            if canon_val < 0.8:
+                return 2
+            return 1 if canon_val < canon_lo else 0
+        if test_name == "HAEMOGLOBIN":
+            if canon_val < 8.0:
+                return 3
+            if canon_val < 10.0:
+                return 2
+            return 1 if canon_val < canon_lo else 0
+        return None  # CREATININE pending clarification
 
     # ------------------------------------------------------------------
     # Date helpers
@@ -560,8 +602,8 @@ class ClinicalDataGenerator:
         - Cycle 1 ``EXSTDTC == RFSTDTC`` for every subject.
         - Up to 4 cycles spaced ~8 weeks (``56 +/- 3`` days) apart.
         - Early dropout simulation: 20% of subjects receive only 1–2 cycles.
-        - Ac-225 Investigational arm: fictional dose 7500–8500 kBq/kg
-          (NOT a real clinical dose).
+        - Ac-225 Investigational arm: ``EXTRT="RZ-SIM-IMP-001 (Ac-225 Investigational)"``,
+          fictional dose 7500–8500 kBq/kg (NOT a real clinical protocol or dose).
         - Standard of Care arm: ``EXTRT="Standard of Care (Non-Radiopharmaceutical)"``,
           ``EXDOSE=None``, ``EXDOSU="N/A"``, ``EXDOSE_KBQ_KG=None``.
         - ``DISCLAIMER="FICTIONAL SIMULATION - NOT A CLINICAL PROTOCOL"`` on all rows.
@@ -594,7 +636,7 @@ class ClinicalDataGenerator:
                             "STUDYID": STUDY_ID,
                             "USUBJID": usubjid,
                             "EXSEQ": ex_seq_global,
-                            "EXTRT": "Ac-225 PSMA-617 (Investigational)",
+                            "EXTRT": INVESTIGATIONAL_EXTRT,
                             "EXDOSE": dose,
                             "EXDOSU": "kBq/kg",
                             "EXDOSE_KBQ_KG": dose,
@@ -609,7 +651,7 @@ class ClinicalDataGenerator:
                             "STUDYID": STUDY_ID,
                             "USUBJID": usubjid,
                             "EXSEQ": ex_seq_global,
-                            "EXTRT": "Standard of Care (Non-Radiopharmaceutical)",
+                            "EXTRT": CONTROL_EXTRT,
                             "EXDOSE": None,
                             "EXDOSU": "N/A",
                             "EXDOSE_KBQ_KG": None,
@@ -875,6 +917,7 @@ class ClinicalDataGenerator:
 
         self._planted_reconciliation_gaps = []
         self._planted_lb_abnormals = []
+        self._incidental_grade_2_plus_lb_abnormals = []
         self._mixed_unit_records = []
         self._partial_dates = [p for p in self._partial_dates if p.get("domain") != "LB"]
 
@@ -994,6 +1037,23 @@ class ClinicalDataGenerator:
                                     "gap_type": "ABNORMAL_LAB_WITHOUT_MATCHING_AE",
                                 }
                             )
+                    else:
+                        ctcae_grade = self._canonical_ctcae_grade(test_name, canon_val, lo)
+                        if ctcae_grade is not None and ctcae_grade >= 2:
+                            self._incidental_grade_2_plus_lb_abnormals.append(
+                                {
+                                    "USUBJID": usubjid,
+                                    "LBSEQ": lb_seq_global,
+                                    "LBTEST": test_name,
+                                    "LBRESN": reported_val,
+                                    "LBUNIT": used_unit,
+                                    "LBRESN_CANONICAL": canon_val,
+                                    "CANONICAL_UNIT": canon_unit,
+                                    "LBDTC": lbdtc,
+                                    "ctcae_grade": ctcae_grade,
+                                    "is_planted": False,
+                                }
+                            )
 
                     records.append(
                         {
@@ -1016,6 +1076,12 @@ class ClinicalDataGenerator:
     # ------------------------------------------------------------------
 
     def _build_ground_truth(self) -> dict:
+        incidental_g3_plus = [
+            rec for rec in self._incidental_grade_2_plus_lb_abnormals if rec["ctcae_grade"] >= 3
+        ]
+        incidental_g2 = [
+            rec for rec in self._incidental_grade_2_plus_lb_abnormals if rec["ctcae_grade"] == 2
+        ]
         return {
             "WARNING": "GROUND TRUTH - NOT FOR MODEL INPUT OR TRAINING",
             "study_id": STUDY_ID,
@@ -1025,6 +1091,23 @@ class ClinicalDataGenerator:
             .replace("+00:00", "Z"),
             "planted_reconciliation_gaps": self._planted_reconciliation_gaps,
             "planted_lb_abnormals": self._planted_lb_abnormals,
+            "eligible_lb_abnormals_summary": {
+                "evaluation_scope": "FULL_LB_ELIGIBLE_DENOMINATOR",
+                "note": (
+                    "Reconciliation evaluation scores Tanmay's engine over ALL eligible "
+                    "abnormal LB results (planted and incidental), excluding PENDING Creatinine."
+                ),
+                "planted_grade_3_plus_count": len(self._planted_lb_abnormals),
+                "incidental_grade_3_plus_count": len(incidental_g3_plus),
+                "incidental_grade_2_count": len(incidental_g2),
+                "total_eligible_grade_3_plus_count": (
+                    len(self._planted_lb_abnormals) + len(incidental_g3_plus)
+                ),
+                "total_eligible_grade_2_plus_count": (
+                    len(self._planted_lb_abnormals) + len(self._incidental_grade_2_plus_lb_abnormals)
+                ),
+                "incidental_grade_2_plus_records": self._incidental_grade_2_plus_lb_abnormals,
+            },
             "ae_ground_truth_labels": self._ae_ground_truth_labels,
             "ambiguous_verbatims": self._ambiguous_verbatims,
             "mixed_unit_records": self._mixed_unit_records,
