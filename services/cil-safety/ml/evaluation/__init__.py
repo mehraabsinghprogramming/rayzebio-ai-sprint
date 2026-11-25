@@ -18,8 +18,10 @@ from .plan import (
     AnnotationRecord,
     LeakageViolation,
     NearDuplicatePair,
+    ReconciliationEvalCriteria,
     SplitIntegrityReport,
     SplitType,
+    check_locked_test_readiness,
     detect_near_duplicates,
     validate_split_integrity,
 )
@@ -39,6 +41,8 @@ __all__ = [
     "NearDuplicatePair",
     "LeakageViolation",
     "SplitIntegrityReport",
+    "ReconciliationEvalCriteria",
     "detect_near_duplicates",
     "validate_split_integrity",
+    "check_locked_test_readiness",
 ]

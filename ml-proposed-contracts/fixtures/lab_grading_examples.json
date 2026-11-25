@@ -1,5 +1,5 @@
 {
-  "disclaimer": "PROPOSED FIXTURES ONLY — Not trained model predictions. Thresholds are for demonstration. Verify CTCAE v5 tables before clinical use.",
+  "disclaimer": "PROPOSED ILLUSTRATIVE FIXTURES ONLY — Not trained model predictions or live grading engine outputs. Thresholds are for demonstration. Verify CTCAE v5 tables before clinical use.",
   "version": "CIL-ML-v0.1-PROPOSED",
   "analytes_covered": ["PLATELETS", "HAEMOGLOBIN", "CREATININE"],
   "ctcae_version": "5.0",

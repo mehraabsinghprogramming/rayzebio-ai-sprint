@@ -1,5 +1,5 @@
 {
-  "disclaimer": "PROPOSED FIXTURES ONLY — Not trained model predictions. Uses original non-official demonstration dictionary IDs (CIL-*) for integration testing.",
+  "disclaimer": "PROPOSED ILLUSTRATIVE FIXTURES ONLY — Not trained model predictions. Uses original non-official demonstration dictionary IDs (CIL-*) for integration testing.",
   "version": "CIL-ML-v0.1-PROPOSED",
   "examples": [
     {
