@@ -6,13 +6,13 @@
 
 ---
 
-## Python Environment & Compatibility Note
+## Python Environment & Compatibility
 
 | Target / Environment | Version / Location | Notes |
-|----------------------|--------------------|-------|
-| Brief target syntax | Python 3.11+ | All code uses 3.11-compatible syntax (`from __future__ import annotations`, built-in generic types). |
-| Local `.venv` interpreter | Python 3.12.15 | Created from `/Users/mehraabsingh/.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/bin/python3.12` (no standalone 3.11 binary installed on this macOS host). |
-| System `python3` | Python 3.9.6 | Avoid using system `python3`; always activate `.venv` or invoke `.venv/bin/python`. |
+|---|---|---|
+| Sprint requirement | **Python 3.11** | Verified runtime is **Python 3.11.18** inside project-local `.venv`. |
+| Local `.venv` interpreter | **Python 3.11.18** | Installed via `uv python install 3.11` (`/Users/mehraabsingh/.local/share/uv/python/cpython-3.11.18-macos-aarch64-none/bin/python3.11`). |
+| System `python3` | Python 3.9.6 | Do not use system `python3` or modify it globally; always activate `.venv` or invoke `.venv/bin/python`. |
 
 ---
 
@@ -22,14 +22,14 @@
 # 1. Navigate to the repository root
 cd "/Users/mehraabsingh/Desktop/CIL(TEAMB)"
 
-# 2. Create the Python 3.12 virtual environment (if not already present)
-/Users/mehraabsingh/.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/bin/python3.12 -m venv .venv
+# 2. Ensure Python 3.11 is installed (via uv) and create a project-local .venv
+uv python install 3.11
+uv venv .venv --python 3.11 --seed
 
 # 3. Activate the virtual environment
 source .venv/bin/activate
 
-# 4. Upgrade pip and install pinned dependencies
-pip install --upgrade pip
+# 4. Install exact pinned ML dependencies
 pip install -r requirements.txt
 
 # 5. Regenerate synthetic clinical datasets locally (deterministic seed=42)
@@ -70,16 +70,16 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml
 │           ├── preprocessing/  # AE verbatim normalisation utilities
 │           ├── ae_coding/      # Proposed AE coding request/result schemas (Day 3 engine TBD)
 │           ├── models/         # ML model wrappers placeholder (Day 3)
-│           ├── lab/            # CTCAE lab grading & reconciliation schemas (Day 3 engine TBD)
+│           ├── lab/            # CTCAE lab unit conversion & toxicity grading schemas (Day 3 engine TBD)
 │           ├── evaluation/     # Split policy, leakage prevention, & annotation template
 │           └── tests/          # pytest suite & shared conftest.py fixtures
 │               ├── conftest.py
 │               ├── test_clinical_data_generator.py
 │               ├── test_terminology_dictionary.py
 │               └── test_interfaces_and_evaluation.py
-├── docker-compose.yml          # Service compose stub placeholder
-├── pyproject.toml              # Project metadata & pytest configuration
-└── requirements.txt            # Pinned Python 3.12.15 environment freeze
+├── docker-compose.yml          # Provisional stub (Docker/Compose owned by Tanmay)
+├── pyproject.toml              # Project metadata & pytest configuration (`requires-python = ">=3.11,<3.12"`)
+└── requirements.txt            # Pinned Python 3.11.18 ML dependencies (service deps owned separately by Tanmay)
 ```
 
 ---
@@ -116,7 +116,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 ### Latest Verification
 
 - **Command:** `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
-- **Result:** `31 passed, 0 failed, 0 skipped` (**93% coverage**, 914 statements, 60 missed) under `.venv` Python 3.12.15.
+- **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2` (see `docs/handoff.md` §9 for full post-correction branch results).
 
 ---
 
@@ -125,7 +125,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | Component | Status | Notes |
 |-----------|--------|-------|
 | Repository layout & `.gitignore` | ✅ Done | Flattened at repo root; synthetic/ground-truth outputs ignored |
-| `.venv` (Python 3.12.15) & `requirements.txt` | ✅ Done | Pinned scientific & testing stack |
+| `.venv` (Python 3.11.18) & `requirements.txt` | ✅ Done | Pinned scientific & testing stack (Tanmay manages service dependencies independently) |
 | `ml/config/__init__.py` | ✅ Done | Pydantic v2 `StudyConfig` & `RZ-SIM-001` constants |
 | `ml/tests/conftest.py` | ✅ Done | Shared `sys.path` & pytest fixtures |
 | `ml/data_gen/` | ✅ Done | Seeded `DM`, `EX`, `AE`, `LB` generator + CLI runner |
@@ -134,8 +134,8 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/ae_coding/interface.py` | ✅ Done | Pydantic v2 proposed AE coding & envelope schemas |
 | `ml/lab/interface.py` | ✅ Done | CTCAE thresholds for 4 analytes; Creatinine `PENDING` |
 | `ml/evaluation/` | ✅ Done | Split policy (`plan.py`) & `annotation_template.csv` |
-| `ml/models/` & Day 3 engines | 🔧 Upcoming | RapidFuzz baseline, TF-IDF + LogReg, lab grader, reconciler |
-| Tests (`ml/tests/`) | ✅ Done | `31 passed, 0 failed, 0 skipped` (93% coverage) via `pytest services/cil-safety/ml/tests/ -v` |
+| `ml/models/` & Day 3 ML engines | 🔧 Upcoming | RapidFuzz baseline, TF-IDF + LogReg, lab unit converter, CTCAE lab grader *(Tanmay owns reconciliation engine)* |
+| Tests (`ml/tests/`) | ✅ Done | Verified on Python `3.11.18` (`pytest services/cil-safety/ml/tests/ -v`) |
 
 ---
 

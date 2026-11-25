@@ -66,7 +66,7 @@ To ensure unbiased evaluation and prevent single-annotator drift or rubber-stamp
 |---|---|---|---|
 | **Batch A (`TRAIN` / `VALIDATION` verbatims, odd rows)** | **Mehraab Singh** (`annotator_id="mehraab"`) | **Tanmay** | Cross-check ensures ML owner's coding choices align with service/clinical expectations |
 | **Batch B (`TRAIN` / `VALIDATION` verbatims, even rows)** | **Tanmay** (`annotator_id="tanmay"`) | **Mehraab Singh** | Balances workload and checks dictionary usability by non-ML-author |
-| **`TEST_LOCKED` (>= 300 hand-labelled verbatims)** | **Independent dual-pass** (Mehraab labels 150+ rows; Tanmay labels 150+ rows with `is_ai_generated=False`) | **Cross-adjudication** (each adjudicates the other's `ambiguous=True`, out-of-dictionary, and a >=20% random audit slice) | Eliminates self-confirmation and guarantees zero AI pre-fill bias in the locked benchmark |
+| **`TEST_LOCKED` (>= 300 hand-labelled verbatims)** | **Independent dual-pass** (Mehraab labels 150+ rows in `batch_mehraab.csv`; Tanmay labels 150+ rows in `batch_tanmay.csv` with `is_ai_generated=False`, drawn from independent clinical phrasing rather than copying dictionary synonyms) | **Cross-adjudication** (each adjudicates the other's `ambiguous=True`, out-of-dictionary, and a >=20% random audit slice before merging into locked manifest) | Eliminates self-confirmation, avoids synonym memorisation, and guarantees zero AI pre-fill bias in the one-time locked benchmark |
 
 > [!WARNING]
 > **Hard Prohibition on Unverified AI Labels**
@@ -129,6 +129,6 @@ Data leakage silently inflates top-1 accuracy and invalidates confidence thresho
    - Before freezing `TEST_LOCKED`, run `detect_near_duplicates()` and `validate_split_integrity()` from `services/cil-safety/ml/evaluation/plan.py` (threshold `NEAR_DUPLICATE_THRESHOLD = 0.90` on normalised strings):
      - **Cross-split check:** Verify **zero** exact duplicates or `rapidfuzz` similarity `>= 0.90` pairs span `TEST_LOCKED` and `TRAIN`/`VALIDATION` (e.g., `"  nausea  "` in `TRAIN` and `"Nausea"` in `TEST_LOCKED` must NOT be split across train and test — assign near-duplicate clusters to the *same* split).
      - **Dictionary-string check:** Verify whether `TEST_LOCKED` contains only verbatim strings that are genuinely unseen vs. exact/near-duplicate dictionary lookup strings (`dictionary_strings`), reporting any overlap explicitly via `validate_split_integrity()` so headline generalisation accuracy is never confounded by exact dictionary memorisation.
-     - **Verification gate:** Confirm 100% of `TEST_LOCKED` rows satisfy `is_human_verified == True` and `len(test_locked) >= 300`.
-4. **Immutable Lock:**
-   - Once `validate_split_integrity()` passes and both Mehraab and Tanmay sign off, freeze the `TEST_LOCKED` file hash / manifest. Never re-label, drop, or move `TEST_LOCKED` rows after running evaluation on it; if the dataset is ever expanded, create a versioned v2 test split rather than editing v1 in place.
+     - **Verification gate:** Confirm 100% of `TEST_LOCKED` rows satisfy `is_human_verified == True`, `is_ai_generated == False`, and `len(test_locked) >= 300` via `check_locked_test_readiness()`.
+4. **Immutable One-Time Lock:**
+   - Once `check_locked_test_readiness()` passes and both Mehraab and Tanmay sign off, freeze the `TEST_LOCKED` file hash / manifest. Never re-label, drop, move `TEST_LOCKED` rows, or use `TEST_LOCKED` for iterative model tuning or threshold selection (confidence thresholds are selected strictly on `VALIDATION`); if the dataset is ever expanded, create a versioned v2 test split rather than editing v1 in place.

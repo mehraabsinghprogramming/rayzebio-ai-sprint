@@ -81,66 +81,67 @@ For Ac-225 investigational therapies, haematologic and renal toxicities are of p
 
 ```mermaid
 flowchart TD
-    U["Clinical Data Manager"] --> API["FastAPI Service\n(Tanmay — Service Owner)"]
+    U["Clinical Data Manager / Safety Team"] --> API["FastAPI Service, API Contracts & RBAC\n(Tanmay — Service Owner)"]
     API --> ML["ML Layer\n(Mehraab — ML Owner)"]
     ML --> PRE["Text Preprocessor"]
-    ML --> AEC["AE Coding Engine"]
-    ML --> LG["Lab Grading Engine"]
-    ML --> REC["Reconciliation Engine"]
+    ML --> AEC["AE Coding & Confidence Scoring"]
+    ML --> LG["Lab Unit Conversion & CTCAE Grading"]
     AEC --> DICT["Terminology Dictionary\n(Original — Non-MedDRA)"]
-    API --> DB["Persistence + Audit\n(Tanmay)"]
-    API --> AUTH["Auth + RBAC\n(Tanmay)"]
-    REC --> RQ["Review Queue\n(Service — Tanmay)"]
+    API --> REC["Reconciliation Engine & Timeline API\n(Tanmay — Service Owner)"]
+    REC --> ML
+    REC --> RQ["Review Queue & Audit DB\n(Tanmay — Service Owner)"]
+    API --> DB["Persistence + Audit + Summary APIs\n(Tanmay — Service Owner)"]
 
     style ML fill:#e8f4f8
     style API fill:#f8f4e8
+    style REC fill:#f8f4e8
     style DICT fill:#e8f8e8
 ```
 
 **Data flow:**
 
-1. CDM submits a verbatim AE string or lab record via the FastAPI service (Tanmay).
-2. The service authenticates/authorises the request and calls the local Python ML package.
-3. The ML layer normalises inputs, runs coding against the original terminology dictionary or CTCAE lab grading/reconciliation logic, and returns a validated Pydantic v2 result (`AECodingResult`, `LabGradeResult`).
-4. The service wraps the result in `ServiceEnvelope` (`{success, data, error, meta}`), persists to DB with an immutable audit log, and returns to the CDM.
-5. `REVIEW_REQUIRED` / `AMBIGUOUS` / reconciliation gap items are placed in the Review Queue by the service layer for human review.
+1. CDM or Safety Reviewer submits an AE verbatim, lab record, or reconciliation query via Tanmay's FastAPI service.
+2. The service authenticates/authorises the request (RBAC) and invokes Mehraab's local Python ML package for text normalisation, AE coding (`AECodingResult`), or lab unit conversion + CTCAE grading (`LabGradeResult`).
+3. Tanmay's **Reconciliation Engine** consumes Mehraab's coded AEs and normalised/graded laboratory results to detect unexplained abnormal laboratory findings (`REVIEW_REQUIRED` / reconciliation gap items), and Tanmay's service owns patient timeline and summary endpoints.
+4. The service wraps responses in `ServiceEnvelope` (`{success, data, error, meta}`), persists decisions with an immutable GxP audit log, and routes flagged items to Tanmay's Review Queue API.
 
 ---
 
 ## 7. ML Component Boundaries
 
-**ML layer owns (Mehraab, under `services/cil-safety/ml/`):**
+**ML layer owns (Mehraab Singh — ML Owner, under `services/cil-safety/ml/`):**
 
 | Component | Description |
 |---|---|
 | `config/` | Study constants (`STUDY_ID="RZ-SIM-001"`, `DEFAULT_SEED=42`) & Pydantic v2 `StudyConfig` |
-| `preprocessing/` | Text normalisation (`normalize_verbatim`: strip, lowercase, whitespace collapse; Day 3 adds expansion/spell correction) |
-| `ae_coding/` | Pydantic v2 contracts (`interface.py`); Day 3 adds RapidFuzz & TF-IDF coding engine and confidence flagging |
+| `data_gen/` | Deterministic synthetic SDTM-style generator (`generator.py`, `run_generator.py`) with isolated ground-truth metadata |
 | `terminology/` | Original non-MedDRA AE/SOC dictionary (`dictionary.py`, `dictionary_data.json`), loader & integrity validator |
-| `lab/` | Pydantic v2 lab normalisation/grading schemas (`interface.py`); Day 3 adds deterministic unit conversion & CTCAE grading engine |
-| `reconciliation/` | Day 3 module: gap detection between abnormal `LB` records and absent `AE` records |
-| `evaluation/` | Split policy (`plan.py`), `rapidfuzz` leakage/near-duplicate checks, `annotation_template.csv`, top-1/top-3 metrics |
-| `models/` | Trained model artefacts (TF-IDF vectoriser, LogReg classifier — Day 3+) |
-| `data_gen/` | Deterministic synthetic SDTM-style generator (`generator.py`, `run_generator.py`) with planted gaps |
+| `preprocessing/` | Text normalisation (`normalize_verbatim`: strip, lowercase, whitespace collapse; Day 3 adds expansion/spell correction) |
+| `ae_coding/` | Pydantic v2 contracts (`interface.py`); Day 3 adds RapidFuzz, TF-IDF + LogReg coding engine & confidence scoring |
+| `models/` | Trained model artefacts (TF-IDF vectoriser, LogReg classifier, confidence scorer — Day 3+) |
+| `lab/` | Pydantic v2 lab schemas (`interface.py`); Day 3 adds deterministic laboratory unit conversion & CTCAE toxicity grading |
+| `evaluation/` | Split policy (`plan.py`), `rapidfuzz` leakage checks, `annotation_template.csv`, `ReconciliationEvalCriteria`, & model card |
 
-**ML layer does NOT own:** HTTP endpoints, authentication, RBAC, database persistence, audit logging, response envelope serving, or queue state management. These belong strictly to the service layer.
+**ML layer does NOT own:** FastAPI endpoints, finalized HTTP API contracts, authentication/RBAC, database persistence, audit infrastructure, **reconciliation engine**, patient timeline, summary endpoints, review queue API, or Docker/Docker Compose integration. These belong strictly to Tanmay (Service Owner).
 
 ---
 
 ## 8. Service Component Boundaries
 
-**Service layer owns (Tanmay):**
+**Service layer owns (Tanmay — Service Owner):**
 
 | Component | Description |
 |---|---|
-| FastAPI application | All HTTP routing, middleware, error handling |
-| Auth + RBAC | JWT or session-based authentication; role-based access control |
-| Database | Persistence of AE coding results, lab records, audit events |
-| Audit logging | GxP traceability: who coded/overrode what, when, with what confidence & rationale |
-| Response envelopes | Standard `ServiceEnvelope` (`{success, data, error, meta}`) wrapper around ML outputs |
-| Review Queue | Routing of `REVIEW_REQUIRED` / `AMBIGUOUS` / gap records to CDM review interface |
+| FastAPI application & API contracts | HTTP routing, middleware, error handling, and finalized OpenAPI/contract schemas under `/api/v1/ai/cil-safety` |
+| Auth + RBAC | JWT/session authentication and role-based access control |
+| Database persistence | Storage for DM/EX/AE/LB records, coding outputs, lab grades, and review queue state |
+| **Reconciliation engine** | Cross-checking coded AEs against Mehraab's normalised/graded labs to detect safety gaps |
+| Patient timeline & summary endpoints | Subject-level longitudinal timelines and aggregate safety summary APIs |
+| Audit infrastructure | GxP traceability: who coded/overrode/reconciled what, when, with model version & rationale |
+| Review Queue API | Routing `REVIEW_REQUIRED` / `AMBIGUOUS` / reconciliation gap items to CDM review workflows |
+| Docker & Docker Compose | Containerisation and shared multi-service `docker-compose.yml` integration |
 
-The ML layer is imported as a Python package (`from ml...`); there is no inter-service HTTP call between ML and service. See §15 of [`docs/handoff.md`](handoff.md) for the exact import pattern.
+**Shared responsibility:** Integration tests and peer code reviews across both team members. The ML layer is imported as a local Python package (`from ml...`); there is no inter-service HTTP hop between ML and service. See [`docs/handoff.md`](handoff.md) §12 & §15.
 
 ---
 
@@ -215,17 +216,16 @@ The `services/cil-safety/ml/lab/` module defines unit normalisation (`10^9/L`, `
 
 ---
 
-## 14. Reconciliation Approach
+## 14. Reconciliation & Evaluation Approach
 
-The reconciliation engine (`services/cil-safety/ml/reconciliation/`, Day 3) detects **safety gaps** where a clinically significant laboratory abnormality (normalised and graded `>= 1`, particularly Grade 3–4 haematologic abnormalities) lacks a clinically and temporally aligned record in `ae.csv`.
+**Ownership:** Tanmay (Service Owner) owns and implements the **Reconciliation Engine** inside `cil-safety`. Mehraab (ML Owner) supplies the normalised/CTCAE-graded lab outputs (`LabGradeResult`), coded AE outputs (`AECodingResult`), synthetic test data (`dm.csv`, `ex.csv`, `ae.csv`, `lb.csv`), and the **Reconciliation Evaluation Design** (`ReconciliationEvalCriteria` in `services/cil-safety/ml/evaluation/plan.py`).
 
-**Algorithm (proposed):**
+**Expected reconciliation & evaluation workflow:**
 
-1. Normalise each `LB` record (`LBRESN`, `LBSTNRLO`, `LBSTNRHI`) from `LBUNIT` to canonical units and compute its `CTCAEGrade`.
-2. For abnormal grades (e.g., Grade `>= 3`, or configurable threshold), search `ae.csv` for the same `USUBJID` whose coded/normalised AE aligns with the analyte (e.g., Platelets → *Thrombocytopenia*, Neutrophils → *Neutropenia*, Haemoglobin → *Anaemia*) within `± gap_window_days` (default: `7` days) of `LBDTC`.
-3. Apply non-imputation partial-date handling (`YYYY-MM` overlaps any matching month and sets `partial_date=True`) and bounded open-ended handling for `AEENDTC=""` (`ongoing_ae=True`, provisional 90-day lookforward cap — see `docs/clarifications.md` Q2–Q3).
-4. Abnormalities with no aligned AE are surfaced as reconciliation gaps to Tanmay's Review Queue.
-5. Against the 15 planted gaps and 30 matched abnormals in `data/ground_truth/ground_truth_metadata.json`, compute reconciliation precision, recall, and F1 without ever feeding ground truth into the detector.
+1. Mehraab's `lab/` layer normalises every `LB` record from `LBUNIT` to canonical units and assigns its `CTCAEGrade`.
+2. Tanmay's reconciliation engine inspects **all** eligible abnormal lab findings (primary target `Grade >= 3` across Platelets, Neutrophils, Lymphocytes, Haemoglobin; configurable sensitivity tier `Grade >= 2`; Creatinine excluded while `PENDING`) and searches `ae.csv` for clinically aligned AEs for the same `USUBJID` within `± gap_window_days` (provisional default: `7` days), applying non-imputation partial-date matching and ongoing AE rules (`docs/clarifications.md` Q2–Q3).
+3. Unexplained abnormal findings are surfaced to Tanmay's Review Queue and Patient Timeline APIs.
+4. **Full-denominator evaluation design:** Mehraab's evaluation harness scores Tanmay's engine across **all eligible severe laboratory results** in `lb.csv` (accounting for both the `45` planted severe cases — `15` gaps + `30` matched — and any incidental abnormal labs flagged by the grade threshold), computing precision, recall, and F1 without ever exposing `ground_truth_metadata.json` as an input.
 
 ---
 
@@ -265,7 +265,7 @@ Defined in `services/cil-safety/ml/evaluation/plan.py` and [`docs/annotation_gui
 | **Deterministic CTCAE lab grading** | +Transparent, auditable, zero drift; −Cannot grade clinical-judgement criteria (e.g., Haemoglobin Grade 4) |
 | **Original non-MedDRA dictionary (100 terms)** | +Zero licensing risk, fast iteration; −Limited clinical breadth vs. full regulatory terminologies |
 | **Fixed random seed (`42`)** | +100% deterministic local regeneration without committing CSVs; −Single synthetic draw unless multi-seed eval added |
-| **Python 3.12.15 `.venv` + 3.11+ syntax** | +Modern Pydantic v2 / typing support in `.venv` (3.11 binary absent locally; system Python is 3.9.6); −Must avoid system `python3` |
+| **Python 3.11.18 `.venv` (via `uv`)** | +Exact compliance with sprint Python 3.11 requirement while avoiding global system Python (`3.9.6`) modification; −Requires activating `.venv` |
 
 ---
 
@@ -306,7 +306,7 @@ Key open items in [`docs/clarifications.md`](clarifications.md):
 | No semantic embedding model yet | Paraphrastic variants (e.g., `"feeling sick"` vs. `"Nausea"`) rely on synonym coverage / n-grams | TF-IDF + LogReg on verified `TRAIN` pairs in Day 3; embeddings in future sprint |
 | Creatinine grading pending | Incomplete renal toxicity lab grading | Returns `CTCAEGrade.PENDING (-2)` with `pending_clarification=True` until Q1 resolved |
 | Haemoglobin Grade 4 not graded | Severe anaemia `< 8.0 g/dL` caps at Grade 3 | Rationale flags clinical review / transfusion check; aligns with CTCAE v5.0 non-numeric Grade 4 |
-| Local `.venv` Python 3.12.15 vs. 3.11 brief target | System `python3` is 3.9.6 and no 3.11 binary is installed locally | Use `.venv/bin/python` (3.12.15) while writing Python 3.11+ compatible syntax (`pyproject.toml`) |
+| Local `.venv` vs. system Python | System `python3` is `3.9.6` (incompatible with `>=3.11` requirement) | Installed **Python 3.11.18** via `uv` into project-local `.venv`; system Python left untouched |
 | Confidence threshold provisional (`0.80`) | `AUTO_CODED` / `REVIEW_REQUIRED` cutoff not yet empirically calibrated | Calibrate solely on verified `VALIDATION` split in Day 3 |
 
 ---

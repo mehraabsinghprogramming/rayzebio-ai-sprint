@@ -32,8 +32,11 @@ from ml.config import (
     StudyConfig,
 )
 from ml.evaluation.plan import (
+    MIN_TEST_SET_SIZE,
     AnnotationRecord,
+    ReconciliationEvalCriteria,
     SplitType,
+    check_locked_test_readiness,
     detect_near_duplicates,
     validate_split_integrity,
 )
@@ -104,6 +107,7 @@ def test_ae_coding_examples_fixture_validation(repo_root: Path) -> None:
         payload = json.load(fh)
 
     assert "PROPOSED" in payload["disclaimer"]
+    assert "ILLUSTRATIVE" in payload["disclaimer"]
     assert "MedDRA" not in payload["disclaimer"]
     examples = payload["examples"]
     assert len(examples) == 5
@@ -209,6 +213,8 @@ def test_lab_grading_examples_fixture_validation(repo_root: Path) -> None:
     with open(fixture_path, "r", encoding="utf-8") as fh:
         payload = json.load(fh)
 
+    assert "PROPOSED" in payload["disclaimer"]
+    assert "ILLUSTRATIVE" in payload["disclaimer"]
     examples = payload["examples"]
     assert len(examples) == 10
 
@@ -474,6 +480,21 @@ def test_validate_split_integrity_catches_all_leakage_and_unverified_cases() -> 
     assert len(ai_report.unverified_test_records) == 1
     assert any("not human-verified" in err for err in ai_report.errors)
 
+    # 4b. Even if marked human-verified, is_ai_generated=True in TEST_LOCKED must fail
+    ai_disguised_records = [
+        _make_record(
+            "tingling in fingers",
+            SplitType.TEST_LOCKED,
+            gold_term_id="CIL-NS-001",
+            is_ai_generated=True,
+            is_human_verified=True,
+        )
+    ]
+    ai_disguised_report = validate_split_integrity(ai_disguised_records)
+    assert ai_disguised_report.passed is False
+    assert len(ai_disguised_report.ai_generated_test_records) == 1
+    assert any("is_ai_generated=True" in err for err in ai_disguised_report.errors)
+
     # 5. Missing gold_term_id on verified TEST_LOCKED record fails
     missing_gold = [
         _make_record(
@@ -487,6 +508,34 @@ def test_validate_split_integrity_catches_all_leakage_and_unverified_cases() -> 
     missing_report = validate_split_integrity(missing_gold)
     assert missing_report.passed is False
     assert len(missing_report.unverified_test_records) == 1
+
+
+def test_locked_test_readiness_and_reconciliation_eval_criteria() -> None:
+    """check_locked_test_readiness enforces >=300 independent records; ReconciliationEvalCriteria documents full denominator."""
+    small_clean = [
+        _make_record(f"synthetic hand label {i}", SplitType.TEST_LOCKED, gold_term_id="CIL-AE-001")
+        for i in range(10)
+    ]
+    too_small = check_locked_test_readiness(small_clean)
+    assert too_small.passed is False
+    assert any(str(MIN_TEST_SET_SIZE) in err for err in too_small.errors)
+
+    full_clean = [
+        _make_record(f"unique clinical note {i:04d}", SplitType.TEST_LOCKED, gold_term_id="CIL-AE-001")
+        for i in range(MIN_TEST_SET_SIZE)
+    ]
+    ready = check_locked_test_readiness(full_clean, dictionary_strings=["Thrombocytopenia", "Nausea"])
+    assert ready.passed is True
+    assert ready.split_counts[SplitType.TEST_LOCKED.value] == MIN_TEST_SET_SIZE
+    assert ready.errors == []
+
+    criteria = ReconciliationEvalCriteria()
+    assert "Tanmay" in criteria.engine_owner
+    assert "Mehraab" in criteria.eval_owner
+    assert criteria.evaluate_full_lb_denominator is True
+    assert criteria.primary_min_ctcae_grade == 3
+    assert criteria.sensitivity_min_ctcae_grade == 2
+    assert "CREATININE" in criteria.excluded_pending_analytes
 
 
 def test_annotation_template_csv_parses_cleanly(cil_safety_dir: Path) -> None:

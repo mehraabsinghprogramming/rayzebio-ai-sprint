@@ -2,7 +2,8 @@
 Laboratory normalisation and CTCAE grading sub-package.
 
 Day 2: Analyte enums, CTCAE grade definitions, and unit/threshold specs (`interface.py`).
-Day 3: Deterministic grading engine and AE/LB reconciliation logic.
+Day 3: Deterministic unit conversion and CTCAE toxicity grading engine (Mehraab),
+       supplying normalised/graded lab outputs consumed by Tanmay's reconciliation service.
 """
 
 from .interface import (

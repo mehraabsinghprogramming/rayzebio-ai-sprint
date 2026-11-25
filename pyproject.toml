@@ -7,7 +7,7 @@ name = "cil-safety-ml"
 version = "0.1.0"
 description = "RayzeBio CIL Safety ML component — synthetic clinical data generation, AE coding interfaces, and CTCAE lab grading."
 readme = "services/cil-safety/README_ML.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.12"
 authors = [
     { name = "Mehraab Singh", email = "singhmehraab32@gmail.com" },
 ]

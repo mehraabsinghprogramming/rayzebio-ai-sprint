@@ -16,16 +16,16 @@
 |---|---|---|
 | 1 | Repository layout flattened at repo root (`/Users/mehraabsingh/Desktop/CIL(TEAMB)/`) | ✅ Done |
 | 2 | `.gitignore` updated (ignores `data/synthetic/*.csv`, `data/ground_truth/`, `.venv/`, `*.pdf`, `.env*`; tracks `data/fixtures/` & `ml-proposed-contracts/fixtures/`) | ✅ Done |
-| 3 | Python `3.12.15` `.venv` created with pinned dependencies (`requirements.txt`, `pyproject.toml`) | ✅ Done |
+| 3 | **Python `3.11.18`** `.venv` created via `uv` with pinned ML dependencies (`requirements.txt`, `pyproject.toml`) | ✅ Done |
 | 4 | `StudyConfig` (Pydantic v2) & `RZ-SIM-001` constants in `services/cil-safety/ml/config/__init__.py` | ✅ Done |
 | 5 | Synthetic SDTM-style generator (`generator.py`, `run_generator.py`) + 8-row reference fixtures (`data/fixtures/sample_*.csv`) | ✅ Done |
 | 6 | Strict ground-truth separation (`ae.csv` / `lb.csv` free of leakage columns; ground truth in `data/ground_truth/ground_truth_metadata.json`) | ✅ Done |
 | 7 | Original non-MedDRA demonstration dictionary (`100` `CIL-*` terms across `13` SOCs) exported to `dictionary_data.json` & validated | ✅ Done |
 | 8 | Pydantic v2 proposed ML-to-Service contracts (`ml/ae_coding/interface.py`, `ml/lab/interface.py`) & validated fixtures (`ml-proposed-contracts/fixtures/`) | ✅ Done |
 | 9 | Basic verbatim normalisation (`ml/preprocessing/__init__.py`) | ✅ Done |
-| 10 | Evaluation split policy, `rapidfuzz` leakage prevention (`plan.py`), and `annotation_template.csv` | ✅ Done |
+| 10 | Evaluation split policy, `rapidfuzz` leakage prevention, `check_locked_test_readiness()`, & `ReconciliationEvalCriteria` (`plan.py`), plus `annotation_template.csv` | ✅ Done |
 | 11 | Documentation complete: `design_note.md`, `domain_research.md`, `annotation_guidelines.md`, `clarifications.md`, `handoff.md`, `data/README.md`, `README_ML.md` | ✅ Done |
-| 12 | `pytest` verification suite (`31 passed, 0 failed, 0 skipped`, `93%` coverage across `test_clinical_data_generator.py`, `test_terminology_dictionary.py`, `test_interfaces_and_evaluation.py`) | ✅ Done |
+| 12 | `pytest` verification suite across Python `3.11.18` (`test_clinical_data_generator.py`, `test_terminology_dictionary.py`, `test_interfaces_and_evaluation.py` — see §9) | ✅ Done |
 
 ---
 
@@ -83,10 +83,9 @@
 │       │   └── plan.py                    # Split policy & RapidFuzz leakage/integrity checks
 │       ├── lab/
 │       │   ├── __init__.py
-│       │   └── interface.py               # ★ Proposed Pydantic v2 lab normalisation & CTCAE schemas
+│       │   └── interface.py               # ★ Proposed Pydantic v2 lab unit conversion & CTCAE schemas
 │       ├── models/__init__.py             # Placeholder for Day 3 trained models
 │       ├── preprocessing/__init__.py      # Basic verbatim normalisation (normalize_verbatim)
-│       ├── reconciliation/                # (Not yet created — Day 3)
 │       ├── terminology/
 │       │   ├── __init__.py
 │       │   ├── dictionary.py              # Original non-MedDRA dictionary (100 terms, 13 SOCs)
@@ -94,12 +93,12 @@
 │       └── tests/
 │           ├── __init__.py
 │           ├── conftest.py                # Adds services/cil-safety to sys.path; shared fixtures
-│           ├── test_clinical_data_generator.py    # 14 generator, fixture, & ground-truth tests
-│           ├── test_interfaces_and_evaluation.py  # 9 Pydantic contract, preprocessing, & split tests
-│           └── test_terminology_dictionary.py     # 8 dictionary integrity & lookup tests
-├── docker-compose.yml                     # Stub placeholder
-├── pyproject.toml                         # Build metadata & pytest config (pythonpath = services/cil-safety)
-└── requirements.txt                       # Exact Python 3.12.15 pip freeze
+│           ├── test_clinical_data_generator.py    # Generator, fixture, & ground-truth tests
+│           ├── test_interfaces_and_evaluation.py  # Pydantic contract, preprocessing, & split tests
+│           └── test_terminology_dictionary.py     # Dictionary integrity & lookup tests
+├── docker-compose.yml                     # Provisional Tanmay-owned service stub
+├── pyproject.toml                         # Build metadata & pytest config (`requires-python = ">=3.11,<3.12"`)
+└── requirements.txt                       # Exact Python 3.11.18 ML pip freeze
 ```
 
 > [!NOTE]
@@ -164,7 +163,7 @@ Default paths: `--output-dir` defaults to `data/synthetic`, and `--ground-truth-
 | `STUDYID` | `str` | No | Fixed `"RZ-SIM-001"` |
 | `USUBJID` | `str` | No | Subject ID (FK → `DM`) |
 | `EXSEQ` | `int` | No | Global sequential exposure ID |
-| `EXTRT` | `str` | No | `"Ac-225 PSMA-617 (Investigational)"` or `"Standard of Care (Non-Radiopharmaceutical)"` |
+| `EXTRT` | `str` | No | `"RZ-SIM-IMP-001 (Ac-225 Investigational)"` or `"Standard of Care (Non-Radiopharmaceutical)"` |
 | `EXDOSE` | `float \| None` | Yes (SoC) | Fictional dose (`7500.0–8500.0`) for Ac-225; empty/null for SoC |
 | `EXDOSU` | `str` | No (in CSV) | `"kBq/kg"` for Ac-225; literal `"N/A"` in CSV for SoC *(Note: pass `keep_default_na=False` in pandas if preserving `"N/A"`)* |
 | `EXDOSE_KBQ_KG` | `float \| None` | Yes (SoC) | Same as `EXDOSE` for Ac-225; empty/null for SoC |
@@ -340,38 +339,40 @@ Special grade codes (`CTCAEGrade`): `0` (`NORMAL` provisional), `1–4` (`GRADE_
 
 | Fixture | Contents | Status |
 |---|---|---|
-| `ml-proposed-contracts/fixtures/ae_coding_examples.json` | 5 examples (`AUTO_CODED` exact & British spelling, `REVIEW_REQUIRED` abbreviation, `AMBIGUOUS` `"N/V"`, `REVIEW_REQUIRED` unknown; uses `CIL-*` IDs) | PROPOSED (Pydantic-validated) |
-| `ml-proposed-contracts/fixtures/lab_grading_examples.json` | 10 examples (Platelets Normal & G1–G4, mixed `/µL`, Haemoglobin `g/L`, Creatinine `PENDING` `-2`, unsupported unit `-1`, contradictory LLN `-1`) | PROPOSED (Pydantic-validated) |
+| `ml-proposed-contracts/fixtures/ae_coding_examples.json` | 5 illustrative examples (`AUTO_CODED` exact & British spelling, `REVIEW_REQUIRED` abbreviation, `AMBIGUOUS` `"N/V"`, `REVIEW_REQUIRED` unknown; uses `CIL-*` IDs) | PROPOSED (Unapproved, Pydantic-validated) |
+| `ml-proposed-contracts/fixtures/lab_grading_examples.json` | 10 illustrative examples (Platelets Normal & G1–G4, mixed `/µL`, Haemoglobin `g/L`, Creatinine `PENDING` `-2`, unsupported unit `-1`, contradictory LLN `-1`) | PROPOSED (Unapproved, Pydantic-validated) |
 | `data/fixtures/sample_*.csv` | 8-row samples of `dm`, `ex`, `ae`, `lb` | Reference data fixtures |
-| `ml-proposed-contracts/fixtures/reconciliation_examples.json` | — | Upcoming Day 3 |
 
 > [!NOTE]
-> Fixtures in `ml-proposed-contracts/fixtures/` are **PROPOSED**, not final API contracts. Coordinate with Mehraab and lead developer before promoting anything into `contracts/`.
+> Fixtures in `ml-proposed-contracts/fixtures/` are **PROPOSED and NOT approved API contracts**. Tanmay owns the finalized HTTP API contracts in coordination with the lead developer before promoting anything into `contracts/`.
 
 ---
 
 ## 8. Dependencies
 
-Local virtual environment uses **Python 3.12.15** (`/Users/mehraabsingh/.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/bin/python3.12`), since no standalone Python 3.11 binary is present on this macOS host (system `python3` is `3.9.6`; code follows Python 3.11+ compatibility).
+Verified project-local runtime is **Python 3.11.18** (installed via `uv python install 3.11`, `/Users/mehraabsingh/.local/share/uv/python/cpython-3.11.18-macos-aarch64-none/bin/python3.11`). System `python3` (`3.9.6`) is left unmodified.
 
 ```bash
 cd "/Users/mehraabsingh/Desktop/CIL(TEAMB)"
-/Users/mehraabsingh/.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/bin/python3.12 -m venv .venv
+uv python install 3.11
+uv venv .venv --python 3.11 --seed
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-**Core packages (verified in `requirements.txt`):**
+**Core ML packages (verified in `requirements.txt` for Python 3.11.18):**
 
 | Package | Pinned Version | Purpose |
 |---|---|---|
 | `pandas` | `2.3.3` | Synthetic data manipulation |
-| `numpy` | `2.5.5` | Numerical operations, seeded RNG |
+| `numpy` | `2.4.6` | Numerical operations, seeded RNG |
 | `pydantic` | `2.14.4` (`pydantic_core==2.50.5`) | Request/response contract validation & settings |
 | `RapidFuzz` | `3.14.6` | Fuzzy matching & evaluation near-duplicate checks |
-| `scikit-learn` | `1.9.1` (`scipy==1.18.1`, `joblib==1.6.0`) | TF-IDF vectoriser + LogReg classifier (Day 3+) |
+| `scikit-learn` | `1.9.1` (`scipy==1.17.1`, `joblib==1.6.0`) | TF-IDF vectoriser + LogReg classifier (Day 3+) |
 | `pytest` | `8.4.2` | Test runner |
 | `pytest-cov` | `5.0.0` (`coverage==7.17.5`) | Coverage reporting |
+
+*(Note: `requirements.txt` pins ML dependencies only; Tanmay independently manages service packages such as `fastapi`, `uvicorn`, `sqlalchemy`, etc., in service requirements or Docker images without conflict.)*
 
 ---
 
@@ -390,10 +391,9 @@ pytest services/cil-safety/ml/tests/ -v
 pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing
 ```
 
-**Verified Test Results (`.venv/bin/pytest`, Python 3.12.15):**
-- `pytest services/cil-safety/ml/tests/ -v` → **31 passed, 0 failed, 0 skipped** (`0.81s`)
-- `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing` → **31 passed** (`1.03s`), **93% total coverage** (`914` statements, `60` missed)
-- Suite modules: `test_clinical_data_generator.py` (14 tests), `test_interfaces_and_evaluation.py` (9 tests), `test_terminology_dictionary.py` (8 tests).
+**Verified Test Results (`.venv/bin/pytest`, Python 3.11.18):**
+- Foundation suite (`feature/ml-foundation`): `pytest services/cil-safety/ml/tests/test_interfaces_and_evaluation.py services/cil-safety/ml/tests/test_terminology_dictionary.py -v`
+- Full Day 1–2 suite (`feature/synthetic-clinical-data`): `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
 
 ---
 
@@ -401,7 +401,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 
 | Limitation | Impact on Service Integration | Workaround |
 |---|---|---|
-| AE coding engine (`coder.py`) not yet implemented | Cannot return live ML predictions yet | Use `ml-proposed-contracts/fixtures/ae_coding_examples.json` for integration tests |
+| AE coding engine (`coder.py`) not yet implemented | Cannot return live ML predictions yet | Use `ml-proposed-contracts/fixtures/ae_coding_examples.json` (illustrative only) for integration tests |
 | Creatinine grading rules pending Q1 | Lab grading returns `CTCAEGrade.PENDING (-2)` | Handle `pending_clarification: true` cleanly in UI/API |
 | Haemoglobin Grade 4 not graded in this sprint | Severe anaemia `< 8.0 g/dL` returns `GRADE_3` | Surface `grade_rationale` clinical-review note to safety team |
 | Provisional thresholds (`0.80` / `0.60`) uncalibrated | Threshold values subject to Day 3 validation calibration | Read thresholds from `StudyConfig` (`ml/config/__init__.py`) rather than hardcoding |
@@ -409,39 +409,91 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 
 ---
 
-## 11. Pending Decisions
+## 11. Pending Decisions (NOT Approved Yet)
 
-Open domain and contract questions are tracked in [`docs/clarifications.md`](clarifications.md) (Q1–Q10):
+All open domain and contract questions in [`docs/clarifications.md`](clarifications.md) (Q1–Q10) and proposed ML schemas in `ml-proposed-contracts/` remain **PROVISIONAL AND UNAPPROVED** pending lead developer / coordinated service sign-off:
 - **Q1:** Creatinine CTCAE cutoffs (fold-over-baseline vs. ULN) & canonical unit (`mg/dL` vs. `µmol/L`)
 - **Q2–Q3:** Partial `YYYY-MM` date overlap & ongoing AE (`AEENDTC = ""`) lookforward cap (`90` days provisional)
 - **Q4:** Single vs. dual AE record creation for compound verbatims (`N/V`)
 - **Q5:** Global `0.80` threshold vs. per-SOC configurability
-- **Q6–Q7:** Override callback & Review Queue contract boundaries (service-owned enqueueing)
+- **Q6–Q7:** Override payload & Review Queue API contract boundaries (Tanmay owns API contracts & reconciliation engine)
 - **Q9–Q10:** `Standard of Care` `EXDOSE=null` / `EXDOSU="N/A"` confirmation & promotion from `ml-proposed-contracts/` to `contracts/`
 
 ---
 
-## 12. Integration Instructions
+## 12. Ownership Boundaries & Integration Instructions
 
-### Step 1: Import the ML package
+### 12.1 Agreed Team B Ownership
+- **Mehraab Singh (ML Owner):** Synthetic data generation (`ml/data_gen/`), original clinical terminology dictionary (`ml/terminology/`), text preprocessing (`ml/preprocessing/`), AE coding models (`ml/ae_coding/`, `ml/models/`), confidence scoring, laboratory unit conversion (`ml/lab/`), laboratory toxicity grading (`ml/lab/`), ML evaluation & model card (`ml/evaluation/`).
+- **Tanmay (Service Owner):** FastAPI service, finalized API contracts, database persistence, **reconciliation engine**, patient timeline, summary endpoints, authentication & RBAC, audit infrastructure, review queue API, Docker and shared Docker Compose integration (`docker-compose.yml`).
+- **Shared:** Integration tests and peer reviews.
+
+### 12.2 Exact ML Python Import Paths & Interfaces
+
 Ensure `services/cil-safety` is on `PYTHONPATH` (or add it at app startup / editable install):
 
 ```python
+# Study Configuration
+from ml.config import (
+    STUDY_ID,
+    DEFAULT_SEED,
+    N_SUBJECTS,
+    SUBJECTS_PER_ARM,
+    SITES,
+    INVESTIGATIONAL_ARM,
+    CONTROL_ARM,
+    AUTO_CODE_THRESHOLD,   # 0.80 — PROVISIONAL PENDING APPROVAL
+    REVIEW_THRESHOLD,      # 0.60 — PROVISIONAL PENDING APPROVAL
+    StudyConfig,
+)
+
+# Original Non-MedDRA Terminology Dictionary
+from ml.terminology import (
+    ClinicalTerm,
+    TermDictionary,
+    TERM_DICTIONARY,
+    validate_dictionary,
+)
+
+# Preprocessing
+from ml.preprocessing import normalize_verbatim
+
+# Proposed AE Coding Interface (NOT finalized API contract)
 from ml.ae_coding.interface import (
+    ReviewStatus,
+    TermCandidate,
     AECodingRequest,
     AECodingResult,
-    ReviewStatus,
+    AECodingResponse,
+    ServiceMeta,
     ServiceEnvelope,
+    ValidationErrorDetail,
     validate_request,
 )
+
+# Proposed Lab Normalisation & CTCAE Grading Interface (NOT finalized API contract)
 from ml.lab.interface import (
     AnalyteType,
     CTCAEGrade,
+    UNIT_CONVERSION_FACTORS,
+    CANONICAL_UNITS,
+    LabNormalisationRequest,
+    LabNormalisationResult,
     LabGradingRequest,
     LabGradeResult,
+    LabValidationError,
     validate_lab_request,
 )
-from ml.config import STUDY_ID, DEFAULT_SEED, StudyConfig
+
+# Evaluation & Reconciliation Evaluation Criteria (Day 3 evaluation over Tanmay's engine)
+from ml.evaluation.plan import (
+    SplitType,
+    AnnotationRecord,
+    ReconciliationEvalCriteria,
+    detect_near_duplicates,
+    validate_split_integrity,
+    check_locked_test_readiness,
+)
 ```
 
 ### Step 2: Validate incoming HTTP requests
@@ -485,25 +537,26 @@ utc_timestamp | request_id | user_id | action (AUTO_CODED/HUMAN_OVERRIDE) | usub
 
 ---
 
-## 13. What Tanmay Can Start Immediately
+## 13. What Tanmay Owns & Can Start Immediately
 
-- **FastAPI service skeleton** — routers under `/api/v1/ai/cil-safety`, middleware, exception handlers
-- **DB schema & migrations** — using §5 `DM`/`EX`/`AE`/`LB` schemas + `ae_coding_results`, `lab_grades`, `review_queue`, `audit_log` tables
+- **FastAPI service skeleton & API contracts** — finalized routers and OpenAPI schemas under `/api/v1/ai/cil-safety`
+- **DB schema & migrations** — using §5 `DM`/`EX`/`AE`/`LB` schemas + `ae_coding_results`, `lab_grades`, `reconciliation_gaps`, `review_queue`, `audit_log` tables
 - **Auth & RBAC middleware** — roles for CDM, Safety Review Team, Medical Monitor
-- **Review queue & override workflow** — handling `REVIEW_REQUIRED`, `AMBIGUOUS`, `CONFLICT`, and human overrides
-- **Audit logging** — immutable GxP log table & UTC timestamping
-- **Request validation & envelopes** — calling `validate_request()`, `validate_lab_request()`, and `AECodingResult.wrap_in_envelope()`
-- **Contract-driven tests** — mocking ML calls with `ml-proposed-contracts/fixtures/ae_coding_examples.json` and `lab_grading_examples.json`
+- **Reconciliation engine** — matching abnormal lab records against `AE` records within temporal windows (handling `YYYY-MM` partial dates and ongoing AEs per Q2–Q3); evaluated later against **all eligible severe labs** in `lb.csv` (`ReconciliationEvalCriteria`)
+- **Patient timeline & summary endpoints** — subject-level chronological views and study/arm/SOC safety aggregations
+- **Review queue & override workflow** — handling `REVIEW_REQUIRED`, `AMBIGUOUS`, `CONFLICT`, reconciliation gaps, and human overrides
+- **Audit infrastructure** — immutable GxP log table & UTC timestamping
+- **Docker & Docker Compose integration** — full service Dockerfiles and shared `docker-compose.yml` (the current root `docker-compose.yml` is a non-blocking provisional stub)
+- **Request validation & contract tests** — calling `validate_request()`, `validate_lab_request()`, `AECodingResult.wrap_in_envelope()`, and mocking ML calls with `ml-proposed-contracts/fixtures/`
 
 ---
 
-## 14. What Requires ML Layer Completion (Day 3+)
+## 14. What Requires Mehraab's Day 3 ML Completion
 
-- Trained AE coding engine (`AECoder`: RapidFuzz baseline + TF-IDF + Logistic Regression)
+- Trained AE coding engine (`AECoder`: RapidFuzz baseline + TF-IDF + Logistic Regression) and calibrated confidence scoring
 - Confidence threshold empirical calibration on verified `VALIDATION` split (`annotation_template.csv` + `plan.py`)
-- Deterministic lab grading & normalisation runtime implementation (`ml/lab/`)
-- Safety reconciliation engine (`ml/reconciliation/`) & `reconciliation_examples.json`
-- Evaluation report generation & Day 3 engine tests (`test_ae_coding.py`, `test_lab_grading.py`, `test_reconciliation.py`, `test_evaluation.py`)
+- Deterministic laboratory unit conversion & CTCAE toxicity grading runtime (`ml/lab/`) supplying outputs to Tanmay's reconciliation engine
+- ML evaluation report & model card (`ml/evaluation/`), plus Day 3 ML tests (`test_ae_coding.py`, `test_lab_grading.py`, `test_evaluation.py`) and joint Mehraab + Tanmay annotation/integration tests
 
 ---
 
