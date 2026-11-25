@@ -116,7 +116,8 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 ### Latest Verification
 
 - **Command:** `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
-- **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2` (see `docs/handoff.md` §9 for full post-correction branch results).
+- **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2`
+- **Result:** **33 passed, 0 failed, 0 skipped** (**97% coverage**, `978` statements, `34` missed).
 
 ---
 
@@ -135,7 +136,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/lab/interface.py` | ✅ Done | CTCAE thresholds for 4 analytes; Creatinine `PENDING` |
 | `ml/evaluation/` | ✅ Done | Split policy (`plan.py`) & `annotation_template.csv` |
 | `ml/models/` & Day 3 ML engines | 🔧 Upcoming | RapidFuzz baseline, TF-IDF + LogReg, lab unit converter, CTCAE lab grader *(Tanmay owns reconciliation engine)* |
-| Tests (`ml/tests/`) | ✅ Done | Verified on Python `3.11.18` (`pytest services/cil-safety/ml/tests/ -v`) |
+| Tests (`ml/tests/`) | ✅ Done | **33 passed, 0 failed, 0 skipped** (**97% coverage**) under Python `3.11.18` |
 
 ---
 
