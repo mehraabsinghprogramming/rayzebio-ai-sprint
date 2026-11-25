@@ -24,8 +24,10 @@ from ml.config import (
 )
 from ml.data_gen.generator import (
     AE_POOL_BY_TERM_ID,
+    CONTROL_EXTRT,
     DISCLAIMER_TEXT,
     HEMATOLOGIC_TERM_IDS,
+    INVESTIGATIONAL_EXTRT,
     LAB_TESTS,
     PLANTED_ABNORMAL_SPECS,
     ClinicalDataGenerator,
@@ -298,6 +300,8 @@ def test_exposure_cycles_intervals_doses_and_disclaimers(generated_bundle: tuple
 
     ac225 = merged[merged["ARM"] == INVESTIGATIONAL_ARM]
     assert len(ac225) > 0
+    assert INVESTIGATIONAL_EXTRT == "RZ-SIM-IMP-001 (Ac-225 Investigational)"
+    assert (ac225["EXTRT"] == INVESTIGATIONAL_EXTRT).all()
     assert (ac225["EXDOSU"] == "kBq/kg").all()
     assert pd.to_numeric(ac225["EXDOSE_KBQ_KG"], errors="raise").notna().all()
     assert ac225["EXDOSE_KBQ_KG"].between(7500.0, 8500.0).all()
@@ -308,7 +312,12 @@ def test_exposure_cycles_intervals_doses_and_disclaimers(generated_bundle: tuple
     assert (soc["EXDOSU"] == "N/A").all()
     assert soc["EXDOSE_KBQ_KG"].isna().all()
     assert soc["EXDOSE"].isna().all()
-    assert (soc["EXTRT"] == "Standard of Care (Non-Radiopharmaceutical)").all()
+    assert (soc["EXTRT"] == CONTROL_EXTRT).all()
+
+    # Guard against real investigational/comparator product names
+    extrt_upper = " ".join(ex["EXTRT"].astype(str)).upper()
+    for forbidden_name in ("PSMA-617", "CABAZITAXEL", "PLUVICTO", "RYZ101", "RYZ-101"):
+        assert forbidden_name not in extrt_upper
 
 
 def test_lab_analytes_units_and_reference_range_consistency(generated_bundle: tuple) -> None:
@@ -435,6 +444,7 @@ def test_reproducibility_and_call_order_independence() -> None:
     for key in (
         "planted_reconciliation_gaps",
         "planted_lb_abnormals",
+        "eligible_lb_abnormals_summary",
         "ae_ground_truth_labels",
         "ambiguous_verbatims",
         "mixed_unit_records",
@@ -458,6 +468,7 @@ def test_reproducibility_and_call_order_independence() -> None:
     for key in (
         "planted_reconciliation_gaps",
         "planted_lb_abnormals",
+        "eligible_lb_abnormals_summary",
         "ae_ground_truth_labels",
         "ambiguous_verbatims",
         "mixed_unit_records",
@@ -646,3 +657,50 @@ def test_on_disk_synthetic_datasets_and_ground_truth(repo_root: Path, synthetic_
     assert "WARNING" in gt
     assert "GROUND TRUTH" in gt["WARNING"]
     _verify_planted_gaps_and_abnormals(ae, lb, gt)
+
+
+def test_all_eligible_severe_labs_and_reconciliation_denominator(
+    generated_bundle: tuple,
+) -> None:
+    """
+    Independent audit: account for ALL eligible Grade >= 3 and Grade >= 2 lab
+    results across lb.csv, not merely the 45 planted positives.
+    """
+    datasets, gt, _, _ = generated_bundle
+    lb = datasets["lb"]
+
+    planted_seqs = {int(item["LBSEQ"]) for item in gt["planted_lb_abnormals"]}
+    summary = gt["eligible_lb_abnormals_summary"]
+    assert summary["evaluation_scope"] == "FULL_LB_ELIGIBLE_DENOMINATOR"
+
+    all_g3_plus_seqs: set[int] = set()
+    all_g2_seqs: set[int] = set()
+
+    for _, row in lb.iterrows():
+        test = str(row["LBTEST"])
+        unit = str(row["LBUNIT"])
+        val_norm = _to_canonical_value(test, float(row["LBRESN"]), unit)
+        lo_norm = _to_canonical_value(test, float(row["LBSTNRLO"]), unit)
+        grade = ClinicalDataGenerator._canonical_ctcae_grade(test, val_norm, lo_norm)
+        if grade is None:
+            continue
+        lbseq = int(row["LBSEQ"])
+        if grade >= 3:
+            all_g3_plus_seqs.add(lbseq)
+        elif grade == 2:
+            all_g2_seqs.add(lbseq)
+
+    incidental_g3_plus = all_g3_plus_seqs - planted_seqs
+    incidental_g2 = all_g2_seqs - planted_seqs
+
+    assert all_g3_plus_seqs == planted_seqs
+    assert len(incidental_g3_plus) == summary["incidental_grade_3_plus_count"] == 0
+    assert len(all_g3_plus_seqs) == summary["total_eligible_grade_3_plus_count"] == 45
+    assert len(incidental_g2) == summary["incidental_grade_2_count"] == 5
+    assert (
+        len(all_g3_plus_seqs | all_g2_seqs)
+        == summary["total_eligible_grade_2_plus_count"]
+        == 50
+    )
+    recorded_incidental_seqs = {int(r["LBSEQ"]) for r in summary["incidental_grade_2_plus_records"]}
+    assert recorded_incidental_seqs == (incidental_g3_plus | incidental_g2)
