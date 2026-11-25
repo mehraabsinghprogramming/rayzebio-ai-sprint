@@ -1,0 +1,10 @@
+# docker-compose.yml — STUB PLACEHOLDER
+# Full service definitions to be added once architecture is finalized.
+
+services:
+  # cil-safety-ml:
+  #   build: ./services/cil-safety
+  #   volumes:
+  #     - ./data:/app/data
+  #   environment:
+  #     - STUDY_ID=RZ-SIM-001
