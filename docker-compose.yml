@@ -1,0 +1,17 @@
+# docker-compose.yml — PROVISIONAL SCAFFOLDING STUB (OWNED BY TANMAY)
+#
+# Ownership boundary:
+# - Tanmay (Service Owner) independently owns Dockerfiles, FastAPI service
+#   containers, database services, and shared Docker Compose integration.
+# - This placeholder is intentionally commented out and non-prescriptive so it
+#   does not restrict or conflict with Tanmay's service architecture.
+
+services: {}
+  # Example provisional service integration layout (for Tanmay's coordination):
+  # cil-safety-api:
+  #   build: ./services/cil-safety
+  #   volumes:
+  #     - ./data:/app/data
+  #   environment:
+  #     - STUDY_ID=RZ-SIM-001
+  #     - PYTHONPATH=/app/services/cil-safety

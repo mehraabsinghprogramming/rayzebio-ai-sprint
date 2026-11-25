@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cil-safety-ml"
+version = "0.1.0"
+description = "RayzeBio CIL Safety ML component — synthetic clinical data generation, AE coding interfaces, and CTCAE lab grading."
+readme = "services/cil-safety/README_ML.md"
+requires-python = ">=3.11,<3.12"
+authors = [
+    { name = "Mehraab Singh", email = "singhmehraab32@gmail.com" },
+]
+dependencies = [
+    "pandas>=2.2,<3",
+    "numpy>=1.26,<3",
+    "pydantic>=2.6,<3",
+    "rapidfuzz>=3.9,<4",
+    "scikit-learn>=1.4,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0,<9",
+    "pytest-cov>=5.0,<6",
+]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["services/cil-safety/ml/tests"]
+pythonpath = ["services/cil-safety"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["services/cil-safety/ml"]
+omit = ["services/cil-safety/ml/tests/*"]
