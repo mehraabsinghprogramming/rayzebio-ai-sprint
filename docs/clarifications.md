@@ -97,10 +97,10 @@ Who owns that endpoint — Tanmay's FastAPI service or the ML layer?
 What data does the ML layer need to receive in a feedback/correction callback (for future fine-tuning)?
 
 **Why it matters:**  
-If the ML layer needs to log overrides for retraining, the service layer must call back with structured correction data. The interface between the review-queue write path and the ML feedback store is not yet defined.
+If the ML layer logs overrides for offline evaluation/retraining, Tanmay's service layer (which owns HTTP endpoints, API contracts, and persistence) must agree on the structured correction payload stored in the audit/feedback store.
 
 **Provisional safe default [PROVISIONAL — PENDING APPROVAL]:**  
-Override endpoint is owned by Tanmay's FastAPI service. The ML layer exposes a `POST /ml/feedback` stub endpoint that accepts `{ae_seq, usubjid, original_term_id, corrected_term_id, corrected_by, corrected_at}`. All override events are logged by the service layer / feedback store for future human-verified retraining. No live model update occurs in Day 2/3.
+All HTTP override endpoints and API contracts are owned by Tanmay's FastAPI service (`/api/v1/ai/cil-safety/...`). When a human reviewer confirms or overrides a code, Tanmay's service persists `{ae_seq, usubjid, original_term_id, corrected_term_id, corrected_by, corrected_at}` in the audit/feedback log for future human-verified offline evaluation. No live model update occurs in Day 2/3.
 
 ---
 
@@ -117,7 +117,7 @@ Options:
 The queue write path determines where ML ends and service begins. If (a), the ML layer needs database credentials — which conflicts with the service layer owning persistence. If (b), the FastAPI service owns all state transitions. The choice affects the interface contract with Tanmay.
 
 **Provisional safe default [PROVISIONAL — PENDING APPROVAL]:**  
-Option **(b)**: The ML layer returns `review_status = REVIEW_REQUIRED` (or `AMBIGUOUS`) in `AECodingResult`. Tanmay's FastAPI service is responsible for enqueueing the review item in the persistent queue. The ML layer performs no direct database or queue writes.
+Option **(b)**: The ML layer returns `review_status = REVIEW_REQUIRED` (or `AMBIGUOUS`) in `AECodingResult`, and normalises/grades lab values via `LabGradeResult`. Tanmay's FastAPI service owns the reconciliation engine, review queue API, and database persistence, and enqueues review/gap items cleanly. The ML layer performs no direct database or queue writes.
 
 ---
 
@@ -163,7 +163,7 @@ What approval process is required before ML-proposed interface schemas are treat
 Currently, ML-proposed fixtures live in `ml-proposed-contracts/` to signal they are not finalized. If Tanmay's service layer starts relying on them before they are approved, schema changes become breaking changes with downstream impact. A clear ownership and promotion process prevents this.
 
 **Provisional safe default [PROVISIONAL — PENDING APPROVAL]:**  
-`contracts/` is coordinator-owned. No file is promoted from `ml-proposed-contracts/fixtures/` to `contracts/` without explicit written sign-off from the lead developer. All interface schemas remain in `ml-proposed-contracts/` and carry `"version": "CIL-ML-v0.1-PROPOSED"` until approved. Tanmay's service may reference proposed fixtures for integration testing only, with the understanding they are subject to change.
+`contracts/` is coordinated under shared service/lead-developer governance (Tanmay owns finalized service API contracts). No file is promoted from `ml-proposed-contracts/fixtures/` to `contracts/` without explicit review and sign-off. All proposed ML interface schemas remain in `ml-proposed-contracts/` and carry `"version": "CIL-ML-v0.1-PROPOSED"` until approved. Tanmay's service may reference proposed fixtures for integration testing only, with the understanding they are provisional and unapproved.
 
 ---
 

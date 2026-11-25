@@ -24,7 +24,7 @@
 | **Terminology** | Non-MedDRA original demonstration dictionary grouping clinical terms into PTs and SOCs | 90–100 `CIL-*` terms across 13 SOCs exported to `dictionary_data.json`; explicit `ambiguous` flags (`N/V`) |
 | **AE Coding & HITL** | Automated verbatim normalisation/coding with confidence scoring and human-in-the-loop (HITL) review | Provisional thresholds `AUTO_CODE_THRESHOLD = 0.80` / `REVIEW_THRESHOLD = 0.60` (`StudyConfig`); RapidFuzz baseline → TF-IDF + LogReg |
 | **Lab Grading** | NCI CTCAE v5.0–based grading for **Platelets, Neutrophils, Lymphocytes, Haemoglobin**; **Creatinine** flagged pending clarification | Canonical SI units (`10^9/L`, `g/dL`); Haemoglobin Grade 4 explicitly not graded; Grade `0` (`NORMAL`), `-1` (`UNKNOWN`), `-2` (`PENDING`) conventions |
-| **Reconciliation & Audit** | Detect abnormal labs missing corresponding AEs; preserve full GxP-style audit traceability | ±7-day temporal alignment window (provisional); non-imputation of partial dates with `partial_date=True` flag; service-owned audit trail |
+| **Reconciliation & Audit** | Detect abnormal labs missing corresponding AEs (Tanmay owns engine); preserve GxP auditability; evaluate against full eligible severe labs | ±7-day temporal alignment window (provisional); non-imputation of partial dates with `partial_date=True` flag; service-owned reconciliation, timeline, & audit trail |
 
 ---
 
@@ -216,8 +216,8 @@ Key alignment axes:
 3. **Severity Concordance:** Flagging cases where a Grade 4 lab abnormality has only a Grade 1 AE or no SAE evaluation.
 
 ### Sprint Mapping
-- **Official Sprint Requirement:** Identify discrepancies between severe abnormal lab findings and missing AE reports; evaluate reconciliation precision/recall against the 15 planted gaps in `ground_truth_metadata.json` (never passing ground truth as model input).
-- **Proposed Engineering Decision:** Default temporal alignment window of `±7 days` around `LBDTC`, surfacing unexplained Grade ≥ 3 (and configurable Grade ≥ 2) abnormalities to Tanmay's Review Queue rather than auto-creating AE records.
+- **Official Sprint Requirement & Ownership:** Tanmay (Service Owner) owns and implements the safety reconciliation engine, timeline API, and review queue; Mehraab (ML Owner) supplies normalised/CTCAE-graded lab outputs, AE coding predictions, synthetic data, and reconciliation evaluation criteria (`ReconciliationEvalCriteria` in `services/cil-safety/ml/evaluation/plan.py`) evaluating precision/recall across **all eligible severe laboratory results** in `lb.csv` (not merely the 45 planted cases) without ever exposing `ground_truth_metadata.json` as model input.
+- **Proposed Engineering Decision:** Default temporal alignment window of `±7 days` around `LBDTC`, surfacing unexplained Grade ≥ 3 (and configurable Grade ≥ 2 sensitivity tier) abnormalities in Tanmay's service layer rather than auto-creating AE records.
 
 ---
 
