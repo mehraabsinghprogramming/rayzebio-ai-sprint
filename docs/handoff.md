@@ -25,7 +25,7 @@
 | 9 | Basic verbatim normalisation (`ml/preprocessing/__init__.py`) | ✅ Done |
 | 10 | Evaluation split policy, `rapidfuzz` leakage prevention, `check_locked_test_readiness()`, & `ReconciliationEvalCriteria` (`plan.py`), plus `annotation_template.csv` | ✅ Done |
 | 11 | Documentation complete: `design_note.md`, `domain_research.md`, `annotation_guidelines.md`, `clarifications.md`, `handoff.md`, `data/README.md`, `README_ML.md` | ✅ Done |
-| 12 | `pytest` verification suite across Python `3.11.18` (`test_clinical_data_generator.py`, `test_terminology_dictionary.py`, `test_interfaces_and_evaluation.py` — see §9) | ✅ Done |
+| 12 | `pytest` verification suite across Python `3.11.18` (**33 passed, 0 failed, 0 skipped**, **97%** coverage across `test_clinical_data_generator.py`, `test_terminology_dictionary.py`, `test_interfaces_and_evaluation.py`) | ✅ Done |
 
 ---
 
@@ -115,7 +115,7 @@
 | `data/synthetic/ae.csv` | `611` rows | Gitignored | Adverse events — noisy verbatim text, start/end dates (some partial/ongoing), grade, seriousness, outcome |
 | `data/synthetic/lb.csv` | `2,400` rows | Gitignored | Lab results — 5 analytes × 4 timepoints across 120 subjects, mixed units scaled consistently, ~15% partial dates |
 | `data/fixtures/sample_*.csv` | `8` rows each | **Tracked** | Reference sample fixtures (`sample_dm.csv`, `sample_ex.csv`, `sample_ae.csv`, `sample_lb.csv`) |
-| `data/ground_truth/ground_truth_metadata.json` | — | Gitignored | **PROTECTED** — 15 planted gaps, 45 planted severe LB abnormals, 611 `ae_ground_truth_labels`, 31 `ambiguous_verbatims`, 244 `mixed_unit_records`, 461 `partial_dates`. **Do NOT use as model input.** |
+| `data/ground_truth/ground_truth_metadata.json` | — | Gitignored | **PROTECTED** — 15 planted gaps, 45 planted severe LB abnormals (`eligible_lb_abnormals_summary`: 0 incidental G3+, 5 incidental G2), 611 `ae_ground_truth_labels`, 31 `ambiguous_verbatims`, 244 `mixed_unit_records`, 461 `partial_dates`. **Do NOT use as model input.** |
 
 > [!CAUTION]
 > `data/synthetic/*.csv` and `data/ground_truth/` are gitignored. Regenerate locally with `--seed 42` (see §4). **Never commit real patient data.**
@@ -392,8 +392,11 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 ```
 
 **Verified Test Results (`.venv/bin/pytest`, Python 3.11.18):**
-- Foundation suite (`feature/ml-foundation`): `pytest services/cil-safety/ml/tests/test_interfaces_and_evaluation.py services/cil-safety/ml/tests/test_terminology_dictionary.py -v`
-- Full Day 1–2 suite (`feature/synthetic-clinical-data`): `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
+- Foundation suite (`feature/ml-foundation`): `18 passed, 0 failed, 0 skipped` (`0.64s`) via `pytest services/cil-safety/ml/tests/ -v`
+- Full Day 1–2 suite (`feature/synthetic-clinical-data`):
+  - `pytest services/cil-safety/ml/tests/ -v` → **33 passed, 0 failed, 0 skipped** (`0.89s`)
+  - `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing` → **33 passed** (`1.13s`), **97% total coverage** (`978` statements, `34` missed)
+  - Breakdown: `test_clinical_data_generator.py` (`15` tests), `test_interfaces_and_evaluation.py` (`10` tests), `test_terminology_dictionary.py` (`8` tests).
 
 ---
 
