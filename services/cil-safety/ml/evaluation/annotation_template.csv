@@ -1,0 +1,11 @@
+verbatim,annotator_id,gold_term_id,gold_preferred_term,split,is_ai_generated,is_human_verified,annotation_date,ambiguous,ambiguity_note,notes
+Thrombocytopenia,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Exact dictionary term — expected high confidence
+thrombocytopaenia,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,British spelling variant of thrombocytopenia
+low plts,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Clinical abbreviation — plts = platelets
+N/V,AWAITING,,,AWAITING_ANNOTATION,False,False,,True,Compound abbreviation — may map to Nausea and/or Vomiting,See clarifications.md Q4
+fatigue,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Common term — verify correct SOC mapping
+decreased neutrophil count,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Lab finding verbatim — Investigations vs Blood SOC
+Grade 3 anemia,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Contains CTCAE grade in verbatim — normalise before coding
+injection site reaction,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Common infusion-related AE
+peripheral neuropathy,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Neurology term — verify preferred clinical term level
+some weird symptom XYZ,AWAITING,,,AWAITING_ANNOTATION,False,False,,False,,Unknown/garbage verbatim — expected no confident match

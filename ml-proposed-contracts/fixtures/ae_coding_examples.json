@@ -1,0 +1,414 @@
+{
+  "disclaimer": "PROPOSED FIXTURES ONLY — Not trained model predictions. Uses original non-official demonstration dictionary IDs (CIL-*) for integration testing.",
+  "version": "CIL-ML-v0.1-PROPOSED",
+  "examples": [
+    {
+      "note": "Example 1: Clean exact-match verbatim — auto-coded at high confidence",
+      "input": {
+        "verbatim": "Thrombocytopenia",
+        "ae_seq": "AE001",
+        "usubjid": "RZ-SIM-001-SITE01-0001",
+        "study_id": "RZ-SIM-001"
+      },
+      "expected_output": {
+        "ae_seq": "AE001",
+        "usubjid": "RZ-SIM-001-SITE01-0001",
+        "verbatim": "Thrombocytopenia",
+        "verbatim_normalized": "thrombocytopenia",
+        "top_candidates": [
+          {
+            "term_id": "CIL-AE-001",
+            "preferred_term": "Thrombocytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 1.0,
+            "confidence": 0.97,
+            "match_method": "exact"
+          },
+          {
+            "term_id": "CIL-AE-007",
+            "preferred_term": "Pancytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.55,
+            "confidence": 0.41,
+            "match_method": "tfidf"
+          }
+        ],
+        "top_1_term_id": "CIL-AE-001",
+        "top_1_confidence": 0.97,
+        "review_status": "AUTO_CODED",
+        "review_reason": null,
+        "is_ambiguous": false,
+        "model_version": "CIL-ML-v0.1-PROPOSED",
+        "processed_at": "2026-11-25T09:00:00+00:00",
+        "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "ae_seq": "AE001",
+          "usubjid": "RZ-SIM-001-SITE01-0001",
+          "verbatim": "Thrombocytopenia",
+          "verbatim_normalized": "thrombocytopenia",
+          "top_candidates": [
+            {
+              "term_id": "CIL-AE-001",
+              "preferred_term": "Thrombocytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 1.0,
+              "confidence": 0.97,
+              "match_method": "exact"
+            },
+            {
+              "term_id": "CIL-AE-007",
+              "preferred_term": "Pancytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.55,
+              "confidence": 0.41,
+              "match_method": "tfidf"
+            }
+          ],
+          "top_1_term_id": "CIL-AE-001",
+          "top_1_confidence": 0.97,
+          "review_status": "AUTO_CODED",
+          "review_reason": null,
+          "is_ambiguous": false,
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "processed_at": "2026-11-25T09:00:00+00:00",
+          "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+        },
+        "error": null,
+        "meta": {
+          "request_id": "req-fixture-001",
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "latency_ms": 12.3
+        }
+      }
+    },
+    {
+      "note": "Example 2: British/alternate spelling — auto-coded with spelling note, medium-high confidence",
+      "input": {
+        "verbatim": "thrombocytopaenia",
+        "ae_seq": "AE002",
+        "usubjid": "RZ-SIM-001-SITE01-0002",
+        "study_id": "RZ-SIM-001"
+      },
+      "expected_output": {
+        "ae_seq": "AE002",
+        "usubjid": "RZ-SIM-001-SITE01-0002",
+        "verbatim": "thrombocytopaenia",
+        "verbatim_normalized": "thrombocytopaenia",
+        "top_candidates": [
+          {
+            "term_id": "CIL-AE-001",
+            "preferred_term": "Thrombocytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.94,
+            "confidence": 0.88,
+            "match_method": "fuzzy"
+          },
+          {
+            "term_id": "CIL-AE-007",
+            "preferred_term": "Pancytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.51,
+            "confidence": 0.38,
+            "match_method": "fuzzy"
+          }
+        ],
+        "top_1_term_id": "CIL-AE-001",
+        "top_1_confidence": 0.88,
+        "review_status": "AUTO_CODED",
+        "review_reason": "British spelling variant matched via fuzzy edit-distance — verify preferred clinical term",
+        "is_ambiguous": false,
+        "model_version": "CIL-ML-v0.1-PROPOSED",
+        "processed_at": "2026-11-25T09:00:01+00:00",
+        "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "ae_seq": "AE002",
+          "usubjid": "RZ-SIM-001-SITE01-0002",
+          "verbatim": "thrombocytopaenia",
+          "verbatim_normalized": "thrombocytopaenia",
+          "top_candidates": [
+            {
+              "term_id": "CIL-AE-001",
+              "preferred_term": "Thrombocytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.94,
+              "confidence": 0.88,
+              "match_method": "fuzzy"
+            },
+            {
+              "term_id": "CIL-AE-007",
+              "preferred_term": "Pancytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.51,
+              "confidence": 0.38,
+              "match_method": "fuzzy"
+            }
+          ],
+          "top_1_term_id": "CIL-AE-001",
+          "top_1_confidence": 0.88,
+          "review_status": "AUTO_CODED",
+          "review_reason": "British spelling variant matched via fuzzy edit-distance — verify preferred clinical term",
+          "is_ambiguous": false,
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "processed_at": "2026-11-25T09:00:01+00:00",
+          "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+        },
+        "error": null,
+        "meta": {
+          "request_id": "req-fixture-002",
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "latency_ms": 18.7
+        }
+      }
+    },
+    {
+      "note": "Example 3: Abbreviated clinical shorthand — REVIEW_REQUIRED, lower confidence",
+      "input": {
+        "verbatim": "low plts",
+        "ae_seq": "AE003",
+        "usubjid": "RZ-SIM-001-SITE01-0003",
+        "study_id": "RZ-SIM-001"
+      },
+      "expected_output": {
+        "ae_seq": "AE003",
+        "usubjid": "RZ-SIM-001-SITE01-0003",
+        "verbatim": "low plts",
+        "verbatim_normalized": "low plts",
+        "top_candidates": [
+          {
+            "term_id": "CIL-AE-001",
+            "preferred_term": "Thrombocytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.68,
+            "confidence": 0.62,
+            "match_method": "tfidf"
+          },
+          {
+            "term_id": "CIL-AE-007",
+            "preferred_term": "Pancytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.45,
+            "confidence": 0.36,
+            "match_method": "tfidf"
+          },
+          {
+            "term_id": "CIL-AE-011",
+            "preferred_term": "Bone Marrow Suppression",
+            "soc": "Blood and Lymphatic System Disorders",
+            "score": 0.39,
+            "confidence": 0.29,
+            "match_method": "semantic"
+          }
+        ],
+        "top_1_term_id": "CIL-AE-001",
+        "top_1_confidence": 0.62,
+        "review_status": "REVIEW_REQUIRED",
+        "review_reason": "Confidence below threshold (0.62 < 0.80); abbreviation 'plts' requires clinical coder confirmation",
+        "is_ambiguous": false,
+        "model_version": "CIL-ML-v0.1-PROPOSED",
+        "processed_at": "2026-11-25T09:00:02+00:00",
+        "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "ae_seq": "AE003",
+          "usubjid": "RZ-SIM-001-SITE01-0003",
+          "verbatim": "low plts",
+          "verbatim_normalized": "low plts",
+          "top_candidates": [
+            {
+              "term_id": "CIL-AE-001",
+              "preferred_term": "Thrombocytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.68,
+              "confidence": 0.62,
+              "match_method": "tfidf"
+            },
+            {
+              "term_id": "CIL-AE-007",
+              "preferred_term": "Pancytopenia",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.45,
+              "confidence": 0.36,
+              "match_method": "tfidf"
+            },
+            {
+              "term_id": "CIL-AE-011",
+              "preferred_term": "Bone Marrow Suppression",
+              "soc": "Blood and Lymphatic System Disorders",
+              "score": 0.39,
+              "confidence": 0.29,
+              "match_method": "semantic"
+            }
+          ],
+          "top_1_term_id": "CIL-AE-001",
+          "top_1_confidence": 0.62,
+          "review_status": "REVIEW_REQUIRED",
+          "review_reason": "Confidence below threshold (0.62 < 0.80); abbreviation 'plts' requires clinical coder confirmation",
+          "is_ambiguous": false,
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "processed_at": "2026-11-25T09:00:02+00:00",
+          "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+        },
+        "error": null,
+        "meta": {
+          "request_id": "req-fixture-003",
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "latency_ms": 24.1
+        }
+      }
+    },
+    {
+      "note": "Example 4: Ambiguous compound verbatim — AMBIGUOUS status, human review required (see clarifications.md Q4)",
+      "input": {
+        "verbatim": "N/V",
+        "ae_seq": "AE004",
+        "usubjid": "RZ-SIM-001-SITE01-0004",
+        "study_id": "RZ-SIM-001"
+      },
+      "expected_output": {
+        "ae_seq": "AE004",
+        "usubjid": "RZ-SIM-001-SITE01-0004",
+        "verbatim": "N/V",
+        "verbatim_normalized": "n/v",
+        "top_candidates": [
+          {
+            "term_id": "CIL-GI-003",
+            "preferred_term": "Nausea and Vomiting",
+            "soc": "Gastrointestinal Disorders",
+            "score": 0.9,
+            "confidence": 0.72,
+            "match_method": "exact"
+          },
+          {
+            "term_id": "CIL-GI-001",
+            "preferred_term": "Nausea",
+            "soc": "Gastrointestinal Disorders",
+            "score": 0.79,
+            "confidence": 0.68,
+            "match_method": "semantic"
+          },
+          {
+            "term_id": "CIL-GI-002",
+            "preferred_term": "Vomiting",
+            "soc": "Gastrointestinal Disorders",
+            "score": 0.76,
+            "confidence": 0.65,
+            "match_method": "semantic"
+          }
+        ],
+        "top_1_term_id": null,
+        "top_1_confidence": 0.0,
+        "review_status": "AMBIGUOUS",
+        "review_reason": "Verbatim 'N/V' is a compound abbreviation for Nausea/Vomiting. Cannot determine whether one or two AE records are required. See clarifications.md Q4.",
+        "is_ambiguous": true,
+        "model_version": "CIL-ML-v0.1-PROPOSED",
+        "processed_at": "2026-11-25T09:00:03+00:00",
+        "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "ae_seq": "AE004",
+          "usubjid": "RZ-SIM-001-SITE01-0004",
+          "verbatim": "N/V",
+          "verbatim_normalized": "n/v",
+          "top_candidates": [
+            {
+              "term_id": "CIL-GI-003",
+              "preferred_term": "Nausea and Vomiting",
+              "soc": "Gastrointestinal Disorders",
+              "score": 0.9,
+              "confidence": 0.72,
+              "match_method": "exact"
+            },
+            {
+              "term_id": "CIL-GI-001",
+              "preferred_term": "Nausea",
+              "soc": "Gastrointestinal Disorders",
+              "score": 0.79,
+              "confidence": 0.68,
+              "match_method": "semantic"
+            },
+            {
+              "term_id": "CIL-GI-002",
+              "preferred_term": "Vomiting",
+              "soc": "Gastrointestinal Disorders",
+              "score": 0.76,
+              "confidence": 0.65,
+              "match_method": "semantic"
+            }
+          ],
+          "top_1_term_id": null,
+          "top_1_confidence": 0.0,
+          "review_status": "AMBIGUOUS",
+          "review_reason": "Verbatim 'N/V' is a compound abbreviation for Nausea/Vomiting. Cannot determine whether one or two AE records are required. See clarifications.md Q4.",
+          "is_ambiguous": true,
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "processed_at": "2026-11-25T09:00:03+00:00",
+          "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+        },
+        "error": null,
+        "meta": {
+          "request_id": "req-fixture-004",
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "latency_ms": 15.9
+        }
+      }
+    },
+    {
+      "note": "Example 5: Unrecognised verbatim — no confident match, REVIEW_REQUIRED with no top candidate",
+      "input": {
+        "verbatim": "some weird symptom XYZ",
+        "ae_seq": "AE005",
+        "usubjid": "RZ-SIM-001-SITE01-0005",
+        "study_id": "RZ-SIM-001"
+      },
+      "expected_output": {
+        "ae_seq": "AE005",
+        "usubjid": "RZ-SIM-001-SITE01-0005",
+        "verbatim": "some weird symptom XYZ",
+        "verbatim_normalized": "some weird symptom xyz",
+        "top_candidates": [],
+        "top_1_term_id": null,
+        "top_1_confidence": 0.0,
+        "review_status": "REVIEW_REQUIRED",
+        "review_reason": "No candidate terms found above minimum score threshold (0.30). Manual preferred clinical term coding required.",
+        "is_ambiguous": false,
+        "model_version": "CIL-ML-v0.1-PROPOSED",
+        "processed_at": "2026-11-25T09:00:04+00:00",
+        "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+      },
+      "envelope": {
+        "success": true,
+        "data": {
+          "ae_seq": "AE005",
+          "usubjid": "RZ-SIM-001-SITE01-0005",
+          "verbatim": "some weird symptom XYZ",
+          "verbatim_normalized": "some weird symptom xyz",
+          "top_candidates": [],
+          "top_1_term_id": null,
+          "top_1_confidence": 0.0,
+          "review_status": "REVIEW_REQUIRED",
+          "review_reason": "No candidate terms found above minimum score threshold (0.30). Manual preferred clinical term coding required.",
+          "is_ambiguous": false,
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "processed_at": "2026-11-25T09:00:04+00:00",
+          "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
+        },
+        "error": null,
+        "meta": {
+          "request_id": "req-fixture-005",
+          "model_version": "CIL-ML-v0.1-PROPOSED",
+          "latency_ms": 10.2
+        }
+      }
+    }
+  ]
+}

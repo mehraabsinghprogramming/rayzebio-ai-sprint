@@ -1,0 +1,229 @@
+{
+  "disclaimer": "PROPOSED FIXTURES ONLY — Not trained model predictions. Thresholds are for demonstration. Verify CTCAE v5 tables before clinical use.",
+  "version": "CIL-ML-v0.1-PROPOSED",
+  "analytes_covered": ["PLATELETS", "HAEMOGLOBIN", "CREATININE"],
+  "ctcae_version": "5.0",
+  "grading_note": "Platelets (10^9/L): G1 <LLN-75, G2 <75-50, G3 <50-25, G4 <25. Haemoglobin (g/dL): G1 <LLN-10.0, G2 <10.0-8.0, G3 <8.0, G4 not graded in this sprint. Creatinine: PENDING clarification.",
+  "examples": [
+    {
+      "note": "Example 1: Normal platelets — Grade 0 (provisional NORMAL convention)",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 210.0,
+        "original_unit": "10^9/L",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 210.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 0,
+        "grade_label": "NORMAL",
+        "grade_rationale": "Value 210.0 x 10^9/L >= LLN 150.0 x 10^9/L. Within normal limits.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 2: Grade 1 thrombocytopenia — below LLN (150.0) and >= 75.0 10^9/L",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 110.0,
+        "original_unit": "10^9/L",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 110.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 1,
+        "grade_label": "GRADE_1",
+        "grade_rationale": "Value 110.0 x 10^9/L < LLN 150.0 but >= 75.0 x 10^9/L. CTCAE Grade 1 Thrombocytopenia.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 3: Grade 2 thrombocytopenia — 50.0 <= value < 75.0 10^9/L",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 62.0,
+        "original_unit": "10^9/L",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 62.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 2,
+        "grade_label": "GRADE_2",
+        "grade_rationale": "Value 62.0 x 10^9/L < 75.0 and >= 50.0 x 10^9/L. CTCAE Grade 2 Thrombocytopenia.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 4: Grade 3 thrombocytopenia — 25.0 <= value < 50.0 10^9/L",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 38.0,
+        "original_unit": "10^9/L",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 38.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 3,
+        "grade_label": "GRADE_3",
+        "grade_rationale": "Value 38.0 x 10^9/L < 50.0 and >= 25.0 x 10^9/L. CTCAE Grade 3 Thrombocytopenia. Flag for clinical review.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 5: Grade 4 thrombocytopenia — value < 25.0 10^9/L",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 12.0,
+        "original_unit": "10^9/L",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 12.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 4,
+        "grade_label": "GRADE_4",
+        "grade_rationale": "Value 12.0 x 10^9/L < 25.0 x 10^9/L. CTCAE Grade 4 Thrombocytopenia. Mandatory clinical review.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 6: Mixed-unit Platelets in /uL — normalised to 45.0 x 10^9/L -> Grade 3",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 45000.0,
+        "original_unit": "/µL",
+        "lln": 150000.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 45.0,
+        "unit_norm": "10^9/L",
+        "lln": 150.0,
+        "grade": 3,
+        "grade_label": "GRADE_3",
+        "grade_rationale": "Normalised 45000.0 /µL -> 45.0 x 10^9/L (factor 0.001); 25.0 <= 45.0 < 50.0 -> CTCAE Grade 3 Thrombocytopenia.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 7: Mixed-unit Haemoglobin in g/L — normalised to 7.5 g/dL -> Grade 3 (Grade 4 not graded in this sprint)",
+      "input": {
+        "analyte": "HAEMOGLOBIN",
+        "original_value": 75.0,
+        "original_unit": "g/L",
+        "lln": 120.0
+      },
+      "expected_output": {
+        "analyte": "HAEMOGLOBIN",
+        "value_norm": 7.5,
+        "unit_norm": "g/dL",
+        "lln": 12.0,
+        "grade": 3,
+        "grade_label": "GRADE_3",
+        "grade_rationale": "Normalised 75.0 g/L -> 7.5 g/dL (factor 0.1); < 8.0 g/dL -> CTCAE Grade 3 Anaemia (Grade 4 not graded in this sprint).",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 8: Creatinine — grading thresholds PENDING clarification (CTCAEGrade.PENDING = -2)",
+      "input": {
+        "analyte": "CREATININE",
+        "original_value": 180.0,
+        "original_unit": "µmol/L",
+        "lln": 60.0
+      },
+      "expected_output": {
+        "analyte": "CREATININE",
+        "value_norm": 180.0,
+        "unit_norm": "PENDING",
+        "lln": 60.0,
+        "grade": -2,
+        "grade_label": "PENDING",
+        "grade_rationale": "Creatinine CTCAE grading thresholds and canonical unit (mg/dL vs µmol/L) are PENDING clarification. See docs/clarifications.md Q1.",
+        "contradictory_lln": false,
+        "unit_supported": true,
+        "pending_clarification": true,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 9: Unsupported unit for Platelets — cannot convert (CTCAEGrade.UNKNOWN = -1)",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 110.0,
+        "original_unit": "mg/dL",
+        "lln": 150.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": null,
+        "unit_norm": "10^9/L",
+        "lln": null,
+        "grade": -1,
+        "grade_label": "UNKNOWN",
+        "grade_rationale": "Unsupported unit 'mg/dL' for analyte PLATELETS; expected one of ['10^9/L', '10^3/µL', '/µL'].",
+        "contradictory_lln": false,
+        "unit_supported": false,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    },
+    {
+      "note": "Example 10: Contradictory LLN (LLN below CTCAE Grade 2 cutoff 75.0) — cannot grade safely (CTCAEGrade.UNKNOWN = -1)",
+      "input": {
+        "analyte": "PLATELETS",
+        "original_value": 80.0,
+        "original_unit": "10^9/L",
+        "lln": 40.0
+      },
+      "expected_output": {
+        "analyte": "PLATELETS",
+        "value_norm": 80.0,
+        "unit_norm": "10^9/L",
+        "lln": 40.0,
+        "grade": -1,
+        "grade_label": "UNKNOWN",
+        "grade_rationale": "Contradictory LLN 40.0 x 10^9/L is below Platelets Grade 2 threshold (75.0 x 10^9/L); manual lab reference range verification required.",
+        "contradictory_lln": true,
+        "unit_supported": true,
+        "pending_clarification": false,
+        "disclaimer": "CTCAE grading thresholds used are for demonstration only."
+      }
+    }
+  ]
+}
