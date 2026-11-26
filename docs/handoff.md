@@ -267,7 +267,7 @@ Request (`AECodingRequest`):
 | `usubjid` | `str` | ✅ | Non-blank |
 | `study_id` | `str` | ✅ | Non-blank; defaults to `"RZ-SIM-001"` |
 
-Response (`AECodingResult`, using internal `CIL-*` IDs — **NOT MedDRA**):
+Response (`AECodingResult` — schema matches live `AECoder` output; real Day 3 predictions live in `ml-proposed-contracts/fixtures/ae_coding_real_predictions.json`):
 ```json
 {
   "ae_seq": "AE003",
@@ -294,7 +294,7 @@ Response (`AECodingResult`, using internal `CIL-*` IDs — **NOT MedDRA**):
   "disclaimer": "PROPOSED INTERFACE ONLY — Not a trained model. Fixtures are synthetic examples for integration testing only."
 }
 ```
-*(For compound/ambiguous verbatims like `"N/V"`, `top_candidates` includes `CIL-GI-003`, `CIL-GI-001`, `CIL-GI-002`, `top_1_term_id` is `null`, `top_1_confidence` is `0.0`, `review_status` is `"AMBIGUOUS"`, and `is_ambiguous` is `true`.)*
+*(For compound/ambiguous verbatims like `"N/V"`, `top_candidates` includes `CIL-GI-003`, `CIL-GI-001`, `CIL-GI-002`, `top_1_term_id` is `null`, `top_1_confidence` is `0.0`, `review_status` is `"AMBIGUOUS"`, and `is_ambiguous` is `true`. Full Day 3 validation metrics & threshold selection rationale are documented in `docs/day3_ae_validation_report.md`.)*
 
 ### 6.3 Lab Normalisation & Grading — `LabNormalisationRequest/Result` & `LabGradingRequest/Result`
 
@@ -507,11 +507,12 @@ if errors:
     ...
 ```
 
-### Step 3: Call the ML coder (Day 3+ once implemented)
+### Step 3: Call the trained ML AE coder (`AECoder` — Day 3 Implemented)
 ```python
-# Day 3+: from ml.ae_coding.coder import AECoder
-# coder = AECoder()
-# result: AECodingResult = coder.code(request)
+from ml.ae_coding.coder import AECoder, get_default_ae_coder
+
+coder = get_default_ae_coder()  # Safely loads SHA-256-verified JSON+NPZ model (no pickle)
+result: AECodingResult = coder.code(request)
 ```
 
 ### Step 4: Wrap in `ServiceEnvelope`, persist, and route to Review Queue
@@ -568,9 +569,9 @@ utc_timestamp | request_id | user_id | action (AUTO_CODED/HUMAN_OVERRIDE) | usub
 The ML layer is imported directly as a local Python package (no internal HTTP hop):
 
 ```python
-from ml.ae_coding.interface import AECodingRequest, AECodingResult, validate_request
-# (Day 3+): from ml.ae_coding.coder import AECoder
+from ml.ae_coding import AECoder, AECodingRequest, AECodingResult, validate_request
 
+coder = AECoder()  # Loads CIL-AE-TFIDF-LR-v0.3-DEMO (threshold=0.95 validated on dev split)
 req = AECodingRequest(**body_dict)
 result = coder.code(req)
 response_payload = AECodingResult.wrap_in_envelope(
@@ -582,4 +583,16 @@ response_payload = AECodingResult.wrap_in_envelope(
 
 ---
 
-*End of Handoff Document — v0.2 (Phase 2 Aligned)*
+## 16. Day 3 AE Coding & Validation Handoff (2026-11-26)
+
+| Component | Module / Path | Summary |
+|---|---|---|
+| **Clinical Preprocessing** | `ml.preprocessing.preprocess_verbatim` | Unicode NFKC, whole-word clinical abbreviations (`plts`, `hb`, `anc`), UK/US spelling unification, grade tag extraction, negation/uncertainty preservation, ambiguity/multi-event detection |
+| **RapidFuzz Baseline** | `ml.ae_coding.RapidFuzzAECoder` | Distinct top-3 lexical scoring (`56.19%` Top-1, `74.25%` Top-3 on unseen dev validation; raw scores explicitly marked non-probabilistic) |
+| **Trained AE Classifier** | `ml.ae_coding.TfidfLogRegAECoder` | Character n-gram `(3, 5)` TF-IDF + balanced Logistic Regression (`C=8.0`, grouped OOF `T=0.650006`); **`70.90%` Top-1**, **`83.28%` Top-3**, **`71.42%` Macro F1**, **`97.50%` auto-coded accuracy** at threshold **`0.95`**, **`20/20` safety pass** |
+| **Safe Model Artifact** | `services/cil-safety/ml/models/artifacts/ae_tfidf_logreg/` | Pickle-free `weights.npz` (`1.63 MB`) + `metadata.json` (`144 KB`) + `manifest.sha256.json` |
+| **Training Command** | `services/cil-safety/ml/ae_coding/train.py` | `PYTHONPATH=services/cil-safety .venv/bin/python services/cil-safety/ml/ae_coding/train.py --seed 42 --report-json docs/day3_ae_validation_report.json` |
+| **Real Predictions Fixture** | `ml-proposed-contracts/fixtures/ae_coding_real_predictions.json` | Live trained model outputs separate from Day 2 illustrative fixture |
+| **Service Backend Status** | *(Owned by Tanmay)* | No FastAPI service/backend files exist yet on remote branches; ML layer is operational standalone, while HTTP endpoint checkpoint awaits Tanmay's integration |
+
+*End of Handoff Document — Updated Day 3 (2026-11-26)*

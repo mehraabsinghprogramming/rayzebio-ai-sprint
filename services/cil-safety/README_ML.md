@@ -1,8 +1,8 @@
 # CIL Safety ML — Setup & Developer Guide
 
 > **ML Owner:** Mehraab Singh  
-> **Sprint:** RayzeBio CIL ML Sprint — Day 1 & Day 2  
-> **Status:** Foundation flattened & Day 2 schemas/data/terminology/docs in place; Day 3 ML coding & lab grading engines upcoming
+> **Sprint:** RayzeBio CIL ML Sprint — Day 1 to Day 3  
+> **Status:** Day 3 ML engines implemented (clinical preprocessing, RapidFuzz baseline, TF-IDF + LogReg AE coder, deterministic lab normaliser & CTCAE grader); Day 4 locked-test evaluation & service endpoint integration pending
 
 ---
 
@@ -35,8 +35,11 @@ pip install -r requirements.txt
 # 5. Regenerate synthetic clinical datasets locally (deterministic seed=42)
 python services/cil-safety/ml/data_gen/run_generator.py --seed 42 --output-dir data/synthetic
 
-# 6. Run tests from repository root
-pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml
+# 6. Train and validate the AE coding model deterministically (seed=42)
+PYTHONPATH=services/cil-safety python services/cil-safety/ml/ae_coding/train.py --seed 42 --report-json docs/day3_ae_validation_report.json
+
+# 7. Run tests from repository root
+pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing
 ```
 
 ---
@@ -113,11 +116,13 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 
 `services/cil-safety/ml/tests/conftest.py` adds `services/cil-safety` to `sys.path` automatically and provides `repo_root`, `cil_safety_dir`, `synthetic_data_dir`, and `study_config` fixtures.
 
-### Latest Verification
+### Latest Day 3 Verification (`feature/ae-coding-model` + `feature/lab-grading`)
 
 - **Command:** `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
-- **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2`
-- **Result:** **33 passed, 0 failed, 0 skipped** (**97% coverage**, `978` statements, `34` missed).
+- **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2`, offline execution verified
+- **AE Coding Branch Result:** `69 passed, 0 failed, 0 skipped` (`93%` coverage across Day 1–3 AE modules)
+- **Lab Grading Branch Result:** `56 passed, 0 failed, 0 skipped` (includes `55` hand-built boundary/unit cases, `94%` coverage)
+- **Validation Metrics (`docs/day3_ae_validation_report.md`):** TF-IDF + Logistic Regression (`CIL-AE-TFIDF-LR-v0.3-DEMO`) achieves `70.90%` Top-1 and `83.28%` Top-3 accuracy (`97.50%` auto-coded accuracy at `0.95` threshold, `20/20` safety pass) on `299` strictly non-leaking held-out paraphrases (`TEST_LOCKED` remains empty & pending `>= 300` human annotations).
 
 ---
 
@@ -130,13 +135,12 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/config/__init__.py` | ✅ Done | Pydantic v2 `StudyConfig` & `RZ-SIM-001` constants |
 | `ml/tests/conftest.py` | ✅ Done | Shared `sys.path` & pytest fixtures |
 | `ml/data_gen/` | ✅ Done | Seeded `DM`, `EX`, `AE`, `LB` generator + CLI runner |
-| `ml/terminology/` | ✅ Done | Original non-MedDRA demonstration dictionary (non-official) |
-| `ml/preprocessing/` | ✅ Done | Day 2 basic verbatim normalisation |
-| `ml/ae_coding/interface.py` | ✅ Done | Pydantic v2 proposed AE coding & envelope schemas |
-| `ml/lab/interface.py` | ✅ Done | CTCAE thresholds for 4 analytes; Creatinine `PENDING` |
-| `ml/evaluation/` | ✅ Done | Split policy (`plan.py`) & `annotation_template.csv` |
-| `ml/models/` & Day 3 ML engines | 🔧 Upcoming | RapidFuzz baseline, TF-IDF + LogReg, lab unit converter, CTCAE lab grader *(Tanmay owns reconciliation engine)* |
-| Tests (`ml/tests/`) | ✅ Done | **33 passed, 0 failed, 0 skipped** (**97% coverage**) under Python `3.11.18` |
+| `ml/terminology/` | ✅ Done | Original non-MedDRA demonstration dictionary (`100` terms, `13` SOCs) |
+| `ml/preprocessing/` | ✅ Done | Unicode/abbrev/UK-US clinical normalisation + negation/uncertainty/ambiguity flags |
+| `ml/ae_coding/` & `ml/models/` | ✅ Done | RapidFuzz baseline, TF-IDF + LogReg classifier (`CIL-AE-TFIDF-LR-v0.3-DEMO`), safety gate, pickle-free JSON+NPZ persistence |
+| `ml/lab/` (`feature/lab-grading`) | ✅ Done | Deterministic lab unit converter & CTCAE grading engine; Creatinine `PENDING` |
+| `ml/evaluation/` | ✅ Done | Split policy (`plan.py`), non-leaking dev dataset (`ae_dataset.py`), model validation (`ae_eval.py`) |
+| Service integration (`api/`) | ⏳ Pending Tanmay | Standalone ML interfaces verified; HTTP endpoints await Tanmay's FastAPI service |
 
 ---
 
@@ -160,6 +164,6 @@ See `services/cil-safety/ml/config/__init__.py`:
 
 ## Notes
 
-- **Private project** — never push to any remote. Local branches and commits only.
+- **Private company repository** — push only to authorised company private remote (`mehraabsinghprogramming/rayzebio-ai-sprint`); never make public.
 - **No MedDRA license** — `ml/terminology/` is an original non-MedDRA demonstration dictionary for sprint testing only.
 - **Proposed contracts only** — fixtures in `ml-proposed-contracts/fixtures/` are not finalized API contracts.
