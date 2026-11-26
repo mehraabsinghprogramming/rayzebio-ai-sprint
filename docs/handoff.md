@@ -315,23 +315,29 @@ Grading request (`LabGradingRequest`):
 ```
 *(Optional fields: `lln_unit`, `usubjid`, `lb_seq`.)*
 
-Grading response (`LabGradeResult`):
+Grading response (`LabGradeResult`, `rule_version = "CIL-CTCAE-SPRINT-v0.3-DEMO"`):
 ```json
 {
   "analyte": "PLATELETS",
+  "original_value": 45000.0,
+  "original_unit": "/µL",
+  "original_lln": 150000.0,
   "value_norm": 45.0,
   "unit_norm": "10^9/L",
   "lln": 150.0,
   "grade": 3,
   "grade_label": "GRADE_3",
-  "grade_rationale": "Normalised 45000.0 /µL -> 45.0 x 10^9/L (factor 0.001); 25.0 <= 45.0 < 50.0 -> CTCAE Grade 3 Thrombocytopenia.",
+  "grading_status": "GRADED",
+  "grade_rationale": "Normalised 45000.0 /µL -> 45.0 10^9/L (factor 0.001). 25.0 <= 45.0 < 50.0 10^9/L -> CTCAE Grade 3 Thrombocytopenia.",
   "contradictory_lln": false,
   "unit_supported": true,
   "pending_clarification": false,
+  "requires_clinical_review": true,
+  "rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
   "disclaimer": "CTCAE grading thresholds used are for demonstration only."
 }
 ```
-Special grade codes (`CTCAEGrade`): `0` (`NORMAL` provisional), `1–4` (`GRADE_1`–`GRADE_4`, with **Haemoglobin Grade 4 not graded in this sprint**), `-1` (`UNKNOWN` for unsupported unit or contradictory LLN), `-2` (`PENDING` with `pending_clarification=true` for `CREATININE`).
+Special grade codes (`CTCAEGrade`): `0` (`NORMAL` provisional), `1–4` (`GRADE_1`–`GRADE_4`, with **Haemoglobin Grade 4 not graded in this sprint**), `-1` (`UNKNOWN` for unsupported unit or contradictory LLN), `-2` (`PENDING` with `pending_clarification=true` for `CREATININE`). Real Day 3 outputs and reconciliation adapter records live in `ml-proposed-contracts/fixtures/lab_grading_real_outputs.json` and `docs/day3_lab_grading_report.md`.
 
 ---
 
@@ -474,17 +480,26 @@ from ml.ae_coding.interface import (
     validate_request,
 )
 
-# Proposed Lab Normalisation & CTCAE Grading Interface (NOT finalized API contract)
-from ml.lab.interface import (
+# Laboratory Normalisation & CTCAE Grading Engine (Day 3 Implemented)
+from ml.lab import (
     AnalyteType,
     CTCAEGrade,
+    GradingStatus,
+    ANALYTE_AE_MAPPING,
+    LAB_RULE_VERSION,
     UNIT_CONVERSION_FACTORS,
     CANONICAL_UNITS,
     LabNormalisationRequest,
     LabNormalisationResult,
     LabGradingRequest,
     LabGradeResult,
+    LabReconciliationRecord,
     LabValidationError,
+    normalise_lab,
+    grade_lab,
+    grade_labs_batch,
+    grade_lb_dataframe,
+    prepare_lab_reconciliation_outputs,
     validate_lab_request,
 )
 
