@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import math
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Optional, Union
 
 from pydantic import (
     BaseModel,
@@ -53,6 +53,14 @@ class CTCAEGrade(int, Enum):
     GRADE_4 = 4
     UNKNOWN = -1    # Cannot grade (unsupported unit, missing/contradictory LLN, etc.)
     PENDING = -2    # Grading rules not yet implemented (e.g., creatinine)
+
+
+class GradingStatus(str, Enum):
+    GRADED = "GRADED"
+    PENDING_CLARIFICATION = "PENDING_CLARIFICATION"
+    UNSUPPORTED_UNIT = "UNSUPPORTED_UNIT"
+    CONTRADICTORY_LLN = "CONTRADICTORY_LLN"
+    INVALID_INPUT = "INVALID_INPUT"
 
 
 class AnalyteType(str, Enum):
@@ -202,6 +210,20 @@ class LabNormalisationRequest(BaseModel):
         description="Optional reported lower limit of normal in original_unit.",
     )
 
+    @field_validator("original_value", mode="before")
+    @classmethod
+    def _reject_bool_value(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("original_value must be numeric, not bool")
+        return value
+
+    @field_validator("original_lln", mode="before")
+    @classmethod
+    def _reject_bool_lln(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("original_lln must be numeric, not bool")
+        return value
+
     @field_validator("original_value")
     @classmethod
     def _finite_value(cls, value: float) -> float:
@@ -259,6 +281,20 @@ class LabGradingRequest(BaseModel):
     usubjid: Optional[str] = Field(default=None, description="Optional subject identifier.")
     lb_seq: Optional[str] = Field(default=None, description="Optional lab sequence ID.")
 
+    @field_validator("original_value", mode="before")
+    @classmethod
+    def _reject_bool_value(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("original_value must be numeric, not bool")
+        return value
+
+    @field_validator("lln", mode="before")
+    @classmethod
+    def _reject_bool_lln(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("lln must be numeric, not bool")
+        return value
+
     @field_validator("original_value")
     @classmethod
     def _finite_value(cls, value: float) -> float:
@@ -285,25 +321,83 @@ class LabGradeResult(BaseModel):
     """Output of laboratory normalisation and CTCAE grading."""
 
     analyte: AnalyteType
+    original_value: Optional[float] = None
+    original_unit: Optional[str] = None
+    original_lln: Optional[float] = None
+    lln_unit: Optional[str] = None
     value_norm: Optional[float] = None     # None when unit_supported=False
     unit_norm: str = Field(..., min_length=1)
     lln: Optional[float] = None            # Normalised LLN in canonical unit
     grade: CTCAEGrade
     grade_label: Optional[str] = None      # Derived automatically from grade if omitted
+    grading_status: Optional[GradingStatus] = None
     grade_rationale: str = Field(..., min_length=1)
     contradictory_lln: bool = False        # True if LLN is missing, <=0, or inconsistent with thresholds
     unit_supported: bool = True            # False if unit cannot be converted
     pending_clarification: bool = False    # True for creatinine
+    requires_clinical_review: Optional[bool] = None
+    rule_version: str = Field(default="CIL-CTCAE-SPRINT-v0.3-DEMO", min_length=1)
     disclaimer: str = "CTCAE grading thresholds used are for demonstration only."
 
     @model_validator(mode="after")
     def _populate_grade_label(self) -> "LabGradeResult":
         if self.grade_label is None:
             self.grade_label = self.grade.name
+        if self.grading_status is None:
+            if self.pending_clarification or self.grade == CTCAEGrade.PENDING:
+                self.grading_status = GradingStatus.PENDING_CLARIFICATION
+            elif not self.unit_supported:
+                self.grading_status = GradingStatus.UNSUPPORTED_UNIT
+            elif self.contradictory_lln:
+                self.grading_status = GradingStatus.CONTRADICTORY_LLN
+            elif self.grade == CTCAEGrade.UNKNOWN:
+                self.grading_status = GradingStatus.INVALID_INPUT
+            else:
+                self.grading_status = GradingStatus.GRADED
+        if self.requires_clinical_review is None:
+            self.requires_clinical_review = bool(
+                self.pending_clarification
+                or not self.unit_supported
+                or self.contradictory_lln
+                or self.grade in (CTCAEGrade.GRADE_3, CTCAEGrade.GRADE_4, CTCAEGrade.UNKNOWN, CTCAEGrade.PENDING)
+            )
         return self
 
     def to_dict(self) -> dict[str, Any]:
         """Serialise result to a plain JSON-safe dictionary."""
+        return self.model_dump(mode="json")
+
+
+class LabReconciliationRecord(BaseModel):
+    """
+    Stable ML-to-Reconciliation record consumed by Tanmay's reconciliation engine.
+
+    Preserves partial dates verbatim without inventing missing calendar days and
+    explicitly surfaces unsupported/unresolved lab cases.
+    """
+
+    lb_seq: str = Field(..., min_length=1)
+    usubjid: str = Field(..., min_length=1)
+    analyte: Union[AnalyteType, str]
+    lbdtc: str = Field(..., description="Collection date string preserved verbatim as provided.")
+    is_partial_date: bool
+    original_value: Optional[float] = None
+    original_unit: str = Field(..., min_length=1)
+    value_norm: Optional[float] = None
+    unit_norm: str = Field(..., min_length=1)
+    lln_norm: Optional[float] = None
+    grade: CTCAEGrade
+    grade_label: str = Field(..., min_length=1)
+    grading_status: GradingStatus
+    matching_term_id: Optional[str] = None
+    matching_preferred_term: Optional[str] = None
+    eligible_for_reconciliation: bool
+    is_unresolved: bool
+    unresolved_reason: Optional[str] = None
+    rule_version: str = Field(..., min_length=1)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialise reconciliation-ready record to a JSON-safe dictionary."""
         return self.model_dump(mode="json")
 
 
@@ -408,6 +502,7 @@ def validate_lab_request(
 
 __all__ = [
     "CTCAEGrade",
+    "GradingStatus",
     "AnalyteType",
     "DOCUMENTED_LAB_UNITS",
     "UNIT_CONVERSION_FACTORS",
@@ -427,6 +522,7 @@ __all__ = [
     "LabNormalisationResult",
     "LabGradingRequest",
     "LabGradeResult",
+    "LabReconciliationRecord",
     "LabValidationError",
     "validate_lab_request",
 ]
