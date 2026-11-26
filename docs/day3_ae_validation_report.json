@@ -1,0 +1,873 @@
+{
+  "evaluation_scope": "DEVELOPMENT_VALIDATION_ONLY (NOT FINAL TEST_LOCKED)",
+  "seed": 42,
+  "locked_test_status": {
+    "ready": false,
+    "locked_test_count": 0,
+    "pending_reason": "Awaiting >= 300 genuinely hand-labelled non-AI evaluation verbatims."
+  },
+  "dataset": {
+    "n_train": 2435,
+    "n_val_in_domain": 299,
+    "n_val_safety_slice": 20,
+    "n_classes": 100,
+    "leakage_check": {
+      "passed": true,
+      "val_vs_train_leaks": 0,
+      "val_vs_dict_leaks": 0,
+      "threshold": 0.9
+    }
+  },
+  "selected_model": "TF-IDF + Logistic Regression",
+  "reload_verified": true,
+  "artifact_dir": "/Users/mehraabsingh/Desktop/CIL(TEAMB)/services/cil-safety/ml/models/artifacts/ae_tfidf_logreg",
+  "artifact_files_bytes": {
+    "manifest.sha256.json": 265,
+    "metadata.json": 144464,
+    "weights.npz": 1631660
+  },
+  "classifier_metadata": {
+    "n_train_examples": 2435,
+    "n_classes": 100,
+    "n_char_features": 7182,
+    "n_word_features": 0,
+    "feature_mode": "char",
+    "char_ngram_range": [
+      3,
+      5
+    ],
+    "word_ngram_range": [
+      1,
+      2
+    ],
+    "C": 8.0,
+    "class_weight": "balanced",
+    "temperature": 0.650006,
+    "random_state": 42,
+    "n_iter": [
+      19
+    ]
+  },
+  "baseline_validation": {
+    "model_name": "RapidFuzz (token_set_ratio)",
+    "model_version": "CIL-AE-RAPIDFUZZ-v0.3-DEMO",
+    "n_train": 2435,
+    "n_val_in_domain": 299,
+    "n_val_safety_slice": 20,
+    "top_1_accuracy": 0.5619,
+    "top_3_accuracy": 0.7425,
+    "macro_precision": 0.6715,
+    "macro_recall": 0.56,
+    "macro_f1": 0.5762,
+    "weighted_f1": 0.5781,
+    "selected_threshold": 0.85,
+    "auto_coding_coverage": 0.1137,
+    "human_review_rate": 0.8863,
+    "auto_coded_accuracy": 1.0,
+    "incorrect_auto_coded_count": 0,
+    "safety_pass_count": 19,
+    "safety_total_count": 20,
+    "safety_false_auto_coded_count": 0,
+    "batch_latency_ms_per_item": 0.6677,
+    "single_latency_ms_per_item": 0.6421,
+    "per_soc_summary": {
+      "Blood and Lymphatic System Disorders": {
+        "total": 39,
+        "top1_correct": 21,
+        "top1_accuracy": 0.5385,
+        "top3_accuracy": 0.7949
+      },
+      "Cardiac Disorders": {
+        "total": 15,
+        "top1_correct": 11,
+        "top1_accuracy": 0.7333,
+        "top3_accuracy": 1.0
+      },
+      "Gastrointestinal Disorders": {
+        "total": 50,
+        "top1_correct": 19,
+        "top1_accuracy": 0.38,
+        "top3_accuracy": 0.64
+      },
+      "General Disorders and Administration Site Conditions": {
+        "total": 36,
+        "top1_correct": 19,
+        "top1_accuracy": 0.5278,
+        "top3_accuracy": 0.6667
+      },
+      "Infections and Infestations": {
+        "total": 15,
+        "top1_correct": 10,
+        "top1_accuracy": 0.6667,
+        "top3_accuracy": 0.7333
+      },
+      "Investigations": {
+        "total": 21,
+        "top1_correct": 17,
+        "top1_accuracy": 0.8095,
+        "top3_accuracy": 0.8571
+      },
+      "Metabolism and Nutrition Disorders": {
+        "total": 18,
+        "top1_correct": 10,
+        "top1_accuracy": 0.5556,
+        "top3_accuracy": 0.7778
+      },
+      "Musculoskeletal and Connective Tissue Disorders": {
+        "total": 15,
+        "top1_correct": 9,
+        "top1_accuracy": 0.6,
+        "top3_accuracy": 0.7333
+      },
+      "Nervous System Disorders": {
+        "total": 27,
+        "top1_correct": 13,
+        "top1_accuracy": 0.4815,
+        "top3_accuracy": 0.7037
+      },
+      "Renal and Urinary Disorders": {
+        "total": 18,
+        "top1_correct": 11,
+        "top1_accuracy": 0.6111,
+        "top3_accuracy": 0.7222
+      },
+      "Respiratory, Thoracic and Mediastinal Disorders": {
+        "total": 18,
+        "top1_correct": 13,
+        "top1_accuracy": 0.7222,
+        "top3_accuracy": 0.9444
+      },
+      "Skin and Subcutaneous Tissue Disorders": {
+        "total": 15,
+        "top1_correct": 8,
+        "top1_accuracy": 0.5333,
+        "top3_accuracy": 0.6
+      },
+      "Vascular Disorders": {
+        "total": 12,
+        "top1_correct": 7,
+        "top1_accuracy": 0.5833,
+        "top3_accuracy": 0.6667
+      }
+    },
+    "top_confusions": [
+      {
+        "gold_term_id": "CIL-AE-008",
+        "pred_term_id": "CIL-AE-013",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-AE-011",
+        "pred_term_id": "CIL-AE-012",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-004",
+        "pred_term_id": "CIL-GI-005",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-014",
+        "pred_term_id": "CIL-CD-001",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-NS-001",
+        "pred_term_id": "CIL-NS-006",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-NS-006",
+        "pred_term_id": "CIL-NS-009",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-SK-003",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-SK-005",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-016",
+        "pred_term_id": "CIL-GI-006",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-VA-004",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-AE-001",
+        "pred_term_id": "CIL-AE-003",
+        "count": 1
+      },
+      {
+        "gold_term_id": "CIL-AE-001",
+        "pred_term_id": "CIL-MN-001",
+        "count": 1
+      }
+    ],
+    "representative_failures": [
+      {
+        "example_id": "VAL-CIL-AE-001-01",
+        "verbatim": "falling thrombocyte count on cbc",
+        "gold_term_id": "CIL-AE-001",
+        "gold_preferred_term": "Thrombocytopenia",
+        "pred_top1_term_id": "CIL-AE-003",
+        "pred_top1_preferred_term": "Lymphopenia",
+        "top1_confidence": 0.493,
+        "gold_in_top3": false,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-001-03",
+        "verbatim": "marked thrombocyte depletion",
+        "gold_term_id": "CIL-AE-001",
+        "gold_preferred_term": "Thrombocytopenia",
+        "pred_top1_term_id": "CIL-MN-001",
+        "pred_top1_preferred_term": "Dehydration",
+        "top1_confidence": 0.6629,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-005-01",
+        "verbatim": "febrile episode accompanying low anc",
+        "gold_term_id": "CIL-AE-005",
+        "gold_preferred_term": "Febrile Neutropenia",
+        "pred_top1_term_id": "CIL-AE-002",
+        "pred_top1_preferred_term": "Neutropenia",
+        "top1_confidence": 0.8352,
+        "gold_in_top3": true,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-005-02",
+        "verbatim": "high temperature alongside marked neutropenia",
+        "gold_term_id": "CIL-AE-005",
+        "gold_preferred_term": "Febrile Neutropenia",
+        "pred_top1_term_id": "CIL-GE-004",
+        "pred_top1_preferred_term": "Fever",
+        "top1_confidence": 0.8389,
+        "gold_in_top3": true,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-006-02",
+        "verbatim": "declining leukocyte values on hematology",
+        "gold_term_id": "CIL-AE-006",
+        "gold_preferred_term": "Leukopenia",
+        "pred_top1_term_id": "__NONE__",
+        "pred_top1_preferred_term": "NONE",
+        "top1_confidence": 0.0,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-007-02",
+        "verbatim": "trilineage blood cell count depression",
+        "gold_term_id": "CIL-AE-007",
+        "gold_preferred_term": "Pancytopenia",
+        "pred_top1_term_id": "CIL-AE-006",
+        "pred_top1_preferred_term": "Leukopenia",
+        "top1_confidence": 0.5469,
+        "gold_in_top3": false,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-007-03",
+        "verbatim": "concurrent red white and platelet fall",
+        "gold_term_id": "CIL-AE-007",
+        "gold_preferred_term": "Pancytopenia",
+        "pred_top1_term_id": "CIL-AE-001",
+        "pred_top1_preferred_term": "Thrombocytopenia",
+        "top1_confidence": 0.5272,
+        "gold_in_top3": false,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-01",
+        "verbatim": "venous clot formation disorder",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-010",
+        "pred_top1_preferred_term": "Coagulopathy",
+        "top1_confidence": 0.5867,
+        "gold_in_top3": true,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-02",
+        "verbatim": "intravascular clot event documented",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-013",
+        "pred_top1_preferred_term": "Disseminated Intravascular Coagulation",
+        "top1_confidence": 0.6446,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-03",
+        "verbatim": "acute venous clotting episode",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-013",
+        "pred_top1_preferred_term": "Disseminated Intravascular Coagulation",
+        "top1_confidence": 0.5616,
+        "gold_in_top3": false,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-009-02",
+        "verbatim": "elevated hematocrit and erythrocyte mass",
+        "gold_term_id": "CIL-AE-009",
+        "gold_preferred_term": "Polycythaemia",
+        "pred_top1_term_id": "CIL-LB-001",
+        "pred_top1_preferred_term": "Elevated ALT",
+        "top1_confidence": 0.66,
+        "gold_in_top3": true,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-009-03",
+        "verbatim": "pathologic rise in red cell count",
+        "gold_term_id": "CIL-AE-009",
+        "gold_preferred_term": "Polycythaemia",
+        "pred_top1_term_id": "CIL-AE-006",
+        "pred_top1_preferred_term": "Leukopenia",
+        "top1_confidence": 0.5778,
+        "gold_in_top3": true,
+        "review_status_default": "REVIEW_REQUIRED"
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold": 0.5,
+        "total_valid_items": 299,
+        "auto_coded_count": 169,
+        "human_review_count": 130,
+        "auto_coding_coverage": 0.5652,
+        "human_review_rate": 0.4348,
+        "auto_coded_accuracy": 0.7929,
+        "incorrect_auto_coded_count": 35,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.55,
+        "total_valid_items": 299,
+        "auto_coded_count": 164,
+        "human_review_count": 135,
+        "auto_coding_coverage": 0.5485,
+        "human_review_rate": 0.4515,
+        "auto_coded_accuracy": 0.7866,
+        "incorrect_auto_coded_count": 35,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.6,
+        "total_valid_items": 299,
+        "auto_coded_count": 152,
+        "human_review_count": 147,
+        "auto_coding_coverage": 0.5084,
+        "human_review_rate": 0.4916,
+        "auto_coded_accuracy": 0.8026,
+        "incorrect_auto_coded_count": 30,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.65,
+        "total_valid_items": 299,
+        "auto_coded_count": 135,
+        "human_review_count": 164,
+        "auto_coding_coverage": 0.4515,
+        "human_review_rate": 0.5485,
+        "auto_coded_accuracy": 0.8296,
+        "incorrect_auto_coded_count": 23,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.7,
+        "total_valid_items": 299,
+        "auto_coded_count": 113,
+        "human_review_count": 186,
+        "auto_coding_coverage": 0.3779,
+        "human_review_rate": 0.6221,
+        "auto_coded_accuracy": 0.885,
+        "incorrect_auto_coded_count": 13,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.75,
+        "total_valid_items": 299,
+        "auto_coded_count": 102,
+        "human_review_count": 197,
+        "auto_coding_coverage": 0.3411,
+        "human_review_rate": 0.6589,
+        "auto_coded_accuracy": 0.8824,
+        "incorrect_auto_coded_count": 12,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.8,
+        "total_valid_items": 299,
+        "auto_coded_count": 85,
+        "human_review_count": 214,
+        "auto_coding_coverage": 0.2843,
+        "human_review_rate": 0.7157,
+        "auto_coded_accuracy": 0.9059,
+        "incorrect_auto_coded_count": 8,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.85,
+        "total_valid_items": 299,
+        "auto_coded_count": 34,
+        "human_review_count": 265,
+        "auto_coding_coverage": 0.1137,
+        "human_review_rate": 0.8863,
+        "auto_coded_accuracy": 1.0,
+        "incorrect_auto_coded_count": 0,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.9,
+        "total_valid_items": 299,
+        "auto_coded_count": 0,
+        "human_review_count": 299,
+        "auto_coding_coverage": 0.0,
+        "human_review_rate": 1.0,
+        "auto_coded_accuracy": null,
+        "incorrect_auto_coded_count": 0,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.95,
+        "total_valid_items": 299,
+        "auto_coded_count": 0,
+        "human_review_count": 299,
+        "auto_coding_coverage": 0.0,
+        "human_review_rate": 1.0,
+        "auto_coded_accuracy": null,
+        "incorrect_auto_coded_count": 0,
+        "safety_false_auto_coded_count": 0
+      }
+    ]
+  },
+  "classifier_validation": {
+    "model_name": "TF-IDF + Logistic Regression",
+    "model_version": "CIL-AE-TFIDF-LR-v0.3-DEMO",
+    "n_train": 2435,
+    "n_val_in_domain": 299,
+    "n_val_safety_slice": 20,
+    "top_1_accuracy": 0.709,
+    "top_3_accuracy": 0.8328,
+    "macro_precision": 0.7742,
+    "macro_recall": 0.7067,
+    "macro_f1": 0.7142,
+    "weighted_f1": 0.7166,
+    "selected_threshold": 0.95,
+    "auto_coding_coverage": 0.2676,
+    "human_review_rate": 0.7324,
+    "auto_coded_accuracy": 0.975,
+    "incorrect_auto_coded_count": 2,
+    "safety_pass_count": 20,
+    "safety_total_count": 20,
+    "safety_false_auto_coded_count": 0,
+    "batch_latency_ms_per_item": 0.1359,
+    "single_latency_ms_per_item": 0.6828,
+    "per_soc_summary": {
+      "Blood and Lymphatic System Disorders": {
+        "total": 39,
+        "top1_correct": 31,
+        "top1_accuracy": 0.7949,
+        "top3_accuracy": 0.8974
+      },
+      "Cardiac Disorders": {
+        "total": 15,
+        "top1_correct": 12,
+        "top1_accuracy": 0.8,
+        "top3_accuracy": 1.0
+      },
+      "Gastrointestinal Disorders": {
+        "total": 50,
+        "top1_correct": 29,
+        "top1_accuracy": 0.58,
+        "top3_accuracy": 0.74
+      },
+      "General Disorders and Administration Site Conditions": {
+        "total": 36,
+        "top1_correct": 21,
+        "top1_accuracy": 0.5833,
+        "top3_accuracy": 0.6944
+      },
+      "Infections and Infestations": {
+        "total": 15,
+        "top1_correct": 11,
+        "top1_accuracy": 0.7333,
+        "top3_accuracy": 0.9333
+      },
+      "Investigations": {
+        "total": 21,
+        "top1_correct": 21,
+        "top1_accuracy": 1.0,
+        "top3_accuracy": 1.0
+      },
+      "Metabolism and Nutrition Disorders": {
+        "total": 18,
+        "top1_correct": 15,
+        "top1_accuracy": 0.8333,
+        "top3_accuracy": 0.8889
+      },
+      "Musculoskeletal and Connective Tissue Disorders": {
+        "total": 15,
+        "top1_correct": 12,
+        "top1_accuracy": 0.8,
+        "top3_accuracy": 1.0
+      },
+      "Nervous System Disorders": {
+        "total": 27,
+        "top1_correct": 17,
+        "top1_accuracy": 0.6296,
+        "top3_accuracy": 0.7407
+      },
+      "Renal and Urinary Disorders": {
+        "total": 18,
+        "top1_correct": 11,
+        "top1_accuracy": 0.6111,
+        "top3_accuracy": 0.7222
+      },
+      "Respiratory, Thoracic and Mediastinal Disorders": {
+        "total": 18,
+        "top1_correct": 14,
+        "top1_accuracy": 0.7778,
+        "top3_accuracy": 0.8333
+      },
+      "Skin and Subcutaneous Tissue Disorders": {
+        "total": 15,
+        "top1_correct": 11,
+        "top1_accuracy": 0.7333,
+        "top3_accuracy": 0.9333
+      },
+      "Vascular Disorders": {
+        "total": 12,
+        "top1_correct": 7,
+        "top1_accuracy": 0.5833,
+        "top3_accuracy": 0.75
+      }
+    },
+    "top_confusions": [
+      {
+        "gold_term_id": "CIL-GI-016",
+        "pred_term_id": "CIL-GI-006",
+        "count": 3
+      },
+      {
+        "gold_term_id": "CIL-AE-008",
+        "pred_term_id": "CIL-AE-010",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-003",
+        "pred_term_id": "CIL-GI-002",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-004",
+        "pred_term_id": "CIL-GI-005",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GI-012",
+        "pred_term_id": "CIL-GI-015",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-GE-008",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-NS-001",
+        "pred_term_id": "CIL-NS-006",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-NS-006",
+        "pred_term_id": "CIL-NS-009",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-RS-005",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-RE-006",
+        "pred_term_id": "__NONE__",
+        "count": 2
+      },
+      {
+        "gold_term_id": "CIL-AE-001",
+        "pred_term_id": "CIL-MN-001",
+        "count": 1
+      },
+      {
+        "gold_term_id": "CIL-AE-005",
+        "pred_term_id": "CIL-GE-004",
+        "count": 1
+      }
+    ],
+    "representative_failures": [
+      {
+        "example_id": "VAL-CIL-AE-001-03",
+        "verbatim": "marked thrombocyte depletion",
+        "gold_term_id": "CIL-AE-001",
+        "gold_preferred_term": "Thrombocytopenia",
+        "pred_top1_term_id": "CIL-MN-001",
+        "pred_top1_preferred_term": "Dehydration",
+        "top1_confidence": 0.467,
+        "gold_in_top3": true,
+        "review_status_default": "CONFLICT"
+      },
+      {
+        "example_id": "VAL-CIL-AE-005-02",
+        "verbatim": "high temperature alongside marked neutropenia",
+        "gold_term_id": "CIL-AE-005",
+        "gold_preferred_term": "Febrile Neutropenia",
+        "pred_top1_term_id": "CIL-GE-004",
+        "pred_top1_preferred_term": "Fever",
+        "top1_confidence": 0.5345,
+        "gold_in_top3": true,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-007-03",
+        "verbatim": "concurrent red white and platelet fall",
+        "gold_term_id": "CIL-AE-007",
+        "gold_preferred_term": "Pancytopenia",
+        "pred_top1_term_id": "CIL-AE-001",
+        "pred_top1_preferred_term": "Thrombocytopenia",
+        "top1_confidence": 0.6042,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-01",
+        "verbatim": "venous clot formation disorder",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-010",
+        "pred_top1_preferred_term": "Coagulopathy",
+        "top1_confidence": 0.5477,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-02",
+        "verbatim": "intravascular clot event documented",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-013",
+        "pred_top1_preferred_term": "Disseminated Intravascular Coagulation",
+        "top1_confidence": 0.8835,
+        "gold_in_top3": false,
+        "review_status_default": "AUTO_CODED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-008-03",
+        "verbatim": "acute venous clotting episode",
+        "gold_term_id": "CIL-AE-008",
+        "gold_preferred_term": "Thromboembolism",
+        "pred_top1_term_id": "CIL-AE-010",
+        "pred_top1_preferred_term": "Coagulopathy",
+        "top1_confidence": 0.1897,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-010-01",
+        "verbatim": "impaired blood clotting cascade",
+        "gold_term_id": "CIL-AE-010",
+        "gold_preferred_term": "Coagulopathy",
+        "pred_top1_term_id": "CIL-AE-013",
+        "pred_top1_preferred_term": "Disseminated Intravascular Coagulation",
+        "top1_confidence": 0.7825,
+        "gold_in_top3": true,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-AE-011-02",
+        "verbatim": "reduced marrow blood cell production",
+        "gold_term_id": "CIL-AE-011",
+        "gold_preferred_term": "Bone Marrow Suppression",
+        "pred_top1_term_id": "CIL-AE-007",
+        "pred_top1_preferred_term": "Pancytopenia",
+        "top1_confidence": 0.2366,
+        "gold_in_top3": true,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-GI-001-02",
+        "verbatim": "sensation of needing to vomit",
+        "gold_term_id": "CIL-GI-001",
+        "gold_preferred_term": "Nausea",
+        "pred_top1_term_id": "CIL-NS-009",
+        "pred_top1_preferred_term": "Paraesthesia",
+        "top1_confidence": 0.873,
+        "gold_in_top3": false,
+        "review_status_default": "AUTO_CODED"
+      },
+      {
+        "example_id": "VAL-CIL-GI-002-01",
+        "verbatim": "forceful expulsion of gastric contents",
+        "gold_term_id": "CIL-GI-002",
+        "gold_preferred_term": "Vomiting",
+        "pred_top1_term_id": "CIL-GI-009",
+        "pred_top1_preferred_term": "Dyspepsia",
+        "top1_confidence": 0.1752,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-GI-002-03",
+        "verbatim": "regurgitation and emetic episodes",
+        "gold_term_id": "CIL-GI-002",
+        "gold_preferred_term": "Vomiting",
+        "pred_top1_term_id": "__NONE__",
+        "pred_top1_preferred_term": "NONE",
+        "top1_confidence": 0.0,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      },
+      {
+        "example_id": "VAL-CIL-GI-003-01",
+        "verbatim": "combined gastric queasiness and emesis",
+        "gold_term_id": "CIL-GI-003",
+        "gold_preferred_term": "Nausea and Vomiting",
+        "pred_top1_term_id": "CIL-GI-002",
+        "pred_top1_preferred_term": "Vomiting",
+        "top1_confidence": 0.3051,
+        "gold_in_top3": false,
+        "review_status_default": "REVIEW_REQUIRED"
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold": 0.5,
+        "total_valid_items": 299,
+        "auto_coded_count": 219,
+        "human_review_count": 80,
+        "auto_coding_coverage": 0.7324,
+        "human_review_rate": 0.2676,
+        "auto_coded_accuracy": 0.8311,
+        "incorrect_auto_coded_count": 37,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.55,
+        "total_valid_items": 299,
+        "auto_coded_count": 210,
+        "human_review_count": 89,
+        "auto_coding_coverage": 0.7023,
+        "human_review_rate": 0.2977,
+        "auto_coded_accuracy": 0.8476,
+        "incorrect_auto_coded_count": 32,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.6,
+        "total_valid_items": 299,
+        "auto_coded_count": 200,
+        "human_review_count": 99,
+        "auto_coding_coverage": 0.6689,
+        "human_review_rate": 0.3311,
+        "auto_coded_accuracy": 0.865,
+        "incorrect_auto_coded_count": 27,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.65,
+        "total_valid_items": 299,
+        "auto_coded_count": 192,
+        "human_review_count": 107,
+        "auto_coding_coverage": 0.6421,
+        "human_review_rate": 0.3579,
+        "auto_coded_accuracy": 0.8802,
+        "incorrect_auto_coded_count": 23,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.7,
+        "total_valid_items": 299,
+        "auto_coded_count": 183,
+        "human_review_count": 116,
+        "auto_coding_coverage": 0.612,
+        "human_review_rate": 0.388,
+        "auto_coded_accuracy": 0.8962,
+        "incorrect_auto_coded_count": 19,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.75,
+        "total_valid_items": 299,
+        "auto_coded_count": 166,
+        "human_review_count": 133,
+        "auto_coding_coverage": 0.5552,
+        "human_review_rate": 0.4448,
+        "auto_coded_accuracy": 0.9036,
+        "incorrect_auto_coded_count": 16,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.8,
+        "total_valid_items": 299,
+        "auto_coded_count": 157,
+        "human_review_count": 142,
+        "auto_coding_coverage": 0.5251,
+        "human_review_rate": 0.4749,
+        "auto_coded_accuracy": 0.9108,
+        "incorrect_auto_coded_count": 14,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.85,
+        "total_valid_items": 299,
+        "auto_coded_count": 144,
+        "human_review_count": 155,
+        "auto_coding_coverage": 0.4816,
+        "human_review_rate": 0.5184,
+        "auto_coded_accuracy": 0.9167,
+        "incorrect_auto_coded_count": 12,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.9,
+        "total_valid_items": 299,
+        "auto_coded_count": 116,
+        "human_review_count": 183,
+        "auto_coding_coverage": 0.388,
+        "human_review_rate": 0.612,
+        "auto_coded_accuracy": 0.9397,
+        "incorrect_auto_coded_count": 7,
+        "safety_false_auto_coded_count": 0
+      },
+      {
+        "threshold": 0.95,
+        "total_valid_items": 299,
+        "auto_coded_count": 80,
+        "human_review_count": 219,
+        "auto_coding_coverage": 0.2676,
+        "human_review_rate": 0.7324,
+        "auto_coded_accuracy": 0.975,
+        "incorrect_auto_coded_count": 2,
+        "safety_false_auto_coded_count": 0
+      }
+    ]
+  }
+}
