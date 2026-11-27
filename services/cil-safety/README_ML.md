@@ -116,10 +116,11 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 
 `services/cil-safety/ml/tests/conftest.py` adds `services/cil-safety` to `sys.path` automatically and provides `repo_root`, `cil_safety_dir`, `synthetic_data_dir`, and `study_config` fixtures.
 
-### Latest Day 4 Verification (`feature/ae-model-optimization` + `feature/ml-final-evaluation`)
+### Latest Day 4 Verification (`feature/ae-model-optimization` + `feature/ml-final-evaluation` + `feature/ml-service-integration`)
 
 - **Command:** `.venv/bin/python -m pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
 - **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2`, offline execution verified
+- **Automated Test Suite:** `100 passed, 0 failed, 0 skipped` (`91%` statement coverage across `3,465` ML lines)
 - **AE Coding Champion (`CIL-AE-HYBRID-v0.4-DEMO`):**
   - `DEV_BENCHMARK_V1` (`n=299`): `71.24%` Top-1, `85.95%` Top-3, `70.69%` Macro F1, `33.44%` auto-coding coverage at `98.00%` precision (`threshold=0.90`), `ECE=0.0498`, `36/36` safety cases passed (`0` false auto-codes).
   - Untouched `DEV_HOLDOUT_V2` (`n=200`): `70.00%` Top-1 (`+4.50 pp` vs Day 3 `v0.3`, `+16.00 pp` vs `RapidFuzz`), `83.00%` Top-3, `67.67%` Macro F1, `23.00%` coverage at `97.83%` precision (`1` error), `ECE=0.0682`, `36/36` safety cases passed.
@@ -143,7 +144,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/ae_coding/` & `ml/models/` | ✅ Done | Champion `CIL-AE-HYBRID-v0.4-DEMO` (`ae_hybrid_v04/`), Day 3 `v0.3`, RapidFuzz, SHA-256 JSON+NPZ |
 | `ml/lab/` (`feature/lab-grading`) | ✅ Done | Deterministic lab unit converter & CTCAE grading engine; `56` boundary cases + Creatinine `PENDING` |
 | `ml/evaluation/` | ✅ Done | `DEV_BENCHMARK_V1` (`299`), untouched `DEV_HOLDOUT_V2` (`200`), `reconciliation_eval.py`, blinded `run_locked_test_eval.py` |
-| Service integration (`ml/integration/` vs backend) | 🔄 Partial | ML integration adapters verified locally; FastAPI/DB/RBAC/reconciliation engine/Docker await Tanmay |
+| `ml/integration/` & local WSGI preview | ✅ Done (ML Adapter) | `CILSafetyMLService` (`ServiceEnvelope` handlers) + stdlib `wsgi_preview.py`; FastAPI/DB/RBAC/reconciliation engine/Docker await Tanmay |
 
 ---
 

@@ -622,5 +622,6 @@ response_payload = AECodingResult.wrap_in_envelope(
 | **Reconciliation Evaluation Suite** | `ml.evaluation.reconciliation_eval` & `ml-proposed-contracts/fixtures/reconciliation_scenarios.json` | Independent benchmark covering all `45` severe G3+ `lb.csv` records (`15` gaps + `30` matched, excluding `480` `PENDING` Creatinine rows) and `9` explicit edge-case scenarios |
 | **Locked Human Test Workflow** | `ml.evaluation.run_locked_test_eval` | Blinded annotation workbook generator + Cohen's kappa + strict `TEST_LOCKED` readiness gate (`status=PENDING_HUMAN_ANNOTATIONS`, exit code `2` while `0` human annotations exist) |
 | **Evaluation Report & Model Card** | `docs/evaluation-report.md` & `docs/model-card.md` | Complete candidate A–E comparison, calibration/ECE analysis, SOC breakdown, safety gate results, lab/reconciliation audit, and governance card |
+| **Service Integration Adapter** | `ml.integration.CILSafetyMLService` & `ml.integration.create_ml_preview_wsgi_app` | Zero-HTTP drop-in `ServiceEnvelope` handlers (`handle_ae_code`, `handle_ae_batch`, `handle_lab_normalise`, `handle_lab_grade`, `handle_lab_reconciliation_prepare`, `health_check`) plus stdlib WSGI local preview server (FastAPI auth/RBAC/DB/Docker remain Tanmay's pending scope) |
 
 *End of Handoff Document — Updated Day 4 (2026-11-27)*
