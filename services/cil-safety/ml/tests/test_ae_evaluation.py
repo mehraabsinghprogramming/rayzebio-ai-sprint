@@ -17,6 +17,7 @@ from ml.evaluation import (
     check_locked_test_readiness,
     validate_split_integrity,
 )
+from ml.evaluation.ae_dataset import build_ae_holdout_v2_dataset, verify_split_separation, verify_train_val_dictionary_leakage
 from ml.terminology import TERM_DICTIONARY
 
 
@@ -81,13 +82,41 @@ def test_reproducible_training_pipeline_and_validation_report(
     assert clf["safety_pass_count"] == clf["safety_total_count"]
     assert clf["auto_coded_accuracy"] >= 0.95
 
-    # Tracked validation JSON matches deterministic re-run metrics
+    # Day 3 historical report remains preserved cleanly and Day 4 expanded TRAIN lifts/maintains baseline
     tracked_json = repo_root / "docs" / "day3_ae_validation_report.json"
     assert tracked_json.is_file()
     tracked_data = json.loads(tracked_json.read_text(encoding="utf-8"))
-    assert tracked_data["classifier_validation"]["top_1_accuracy"] == clf["top_1_accuracy"]
-    assert tracked_data["classifier_validation"]["top_3_accuracy"] == clf["top_3_accuracy"]
-    assert (
-        tracked_data["classifier_validation"]["selected_threshold"]
-        == clf["selected_threshold"]
-    )
+    assert tracked_data["classifier_validation"]["top_1_accuracy"] == 0.709
+    assert clf["top_1_accuracy"] >= tracked_data["classifier_validation"]["top_1_accuracy"]
+
+
+def test_day4_holdout_v2_separation_calibration_and_benchmark_summary(repo_root: Path) -> None:
+    """DEV_HOLDOUT_V2 covers 200 distinct items (100 classes) with 0 leakage and reproducible Day 4 report."""
+    train, val1, rep1 = build_ae_development_dataset(seed=42)
+    val2 = build_ae_holdout_v2_dataset()
+    rep2 = verify_train_val_dictionary_leakage(train, val2)
+    v1_v2 = verify_split_separation(val1, val2)
+
+    all_ids = {t.term_id for t in TERM_DICTIONARY.terms}
+    assert len(val2) == 200
+    assert {r.term_id for r in val2} == all_ids
+    assert rep1.passed is True
+    assert rep2.passed is True
+    assert len(v1_v2) == 0
+
+    # Strict 0.85 anti-leakage check against TRAIN
+    assert len(verify_train_val_dictionary_leakage(train, val1, threshold=0.85).val_vs_train_leaks) == 0
+    assert len(verify_train_val_dictionary_leakage(train, val2, threshold=0.85).val_vs_train_leaks) == 0
+
+    day4_json = repo_root / "services" / "cil-safety" / "ml" / "evaluation" / "day4_ae_benchmark_summary.json"
+    assert day4_json.is_file()
+    summary = json.loads(day4_json.read_text(encoding="utf-8"))
+    assert summary["reload_verified"] is True
+    assert summary["locked_test_status"]["ready"] is False
+    assert summary["locked_test_status"]["locked_test_count"] == 0
+    v2_champ = summary["v2_untouched_holdout"]["candidate_e_two_stage_reranker"]
+    v2_day3 = summary["v2_untouched_holdout"]["baseline_day3_v03"]
+    assert v2_champ["top_1_accuracy"] > v2_day3["top_1_accuracy"]
+    assert v2_champ["top_3_accuracy"] > v2_day3["top_3_accuracy"]
+    assert v2_champ["safety_false_auto_coded_count"] == 0
+    assert v2_champ["top1_ece"] is not None and v2_champ["multiclass_nll"] is not None

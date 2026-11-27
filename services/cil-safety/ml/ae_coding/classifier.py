@@ -26,6 +26,7 @@ import rapidfuzz
 from scipy.optimize import minimize_scalar
 from scipy.sparse import csr_matrix, diags, hstack
 import sklearn
+from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
@@ -157,14 +158,18 @@ class TfidfLogRegAECoder:
         char_min_df: int = 1,
         max_char_features: Optional[int] = 15000,
         max_word_features: Optional[int] = 5000,
+        char_weight: float = 1.0,
+        word_weight: float = 1.0,
+        svd_components: int = 0,
         C: float = 5.0,
         class_weight: Optional[Literal["balanced"]] = None,
         random_state: int = DEFAULT_SEED,
         calibrate_temperature: bool = True,
+        temperature_bounds: tuple[float, float] = (1.0, 5.0),
         auto_code_threshold: float = AUTO_CODE_THRESHOLD,
         conflict_margin: float = 0.12,
         min_cosine_ood: float = 0.08,
-        min_candidate_confidence: float = 0.15,
+        min_candidate_confidence: Optional[float] = None,
         dictionary: Optional[TermDictionary] = None,
         model_version: str = MODEL_VERSION,
     ) -> None:
@@ -174,14 +179,20 @@ class TfidfLogRegAECoder:
         self.char_min_df = char_min_df
         self.max_char_features = max_char_features
         self.max_word_features = max_word_features
+        self.char_weight = float(char_weight)
+        self.word_weight = float(word_weight)
+        self.svd_components = int(svd_components)
         self.C = float(C)
         self.class_weight = class_weight
         self.random_state = int(random_state)
         self.calibrate_temperature = calibrate_temperature
+        self.temperature_bounds = (float(temperature_bounds[0]), float(temperature_bounds[1]))
         self.auto_code_threshold = float(auto_code_threshold)
         self.conflict_margin = float(conflict_margin)
         self.min_cosine_ood = float(min_cosine_ood)
-        self.min_candidate_confidence = float(min_candidate_confidence)
+        self.min_candidate_confidence = (
+            float(min_candidate_confidence) if min_candidate_confidence is not None else None
+        )
         self.dictionary = dictionary or TERM_DICTIONARY
         self.model_version = model_version
 
@@ -192,6 +203,8 @@ class TfidfLogRegAECoder:
         self.coef_: Optional[np.ndarray] = None
         self.intercept_: Optional[np.ndarray] = None
         self.class_centroids_: Optional[np.ndarray] = None
+        self.svd_components_matrix_: Optional[np.ndarray] = None
+        self.svd_class_centroids_: Optional[np.ndarray] = None
         self.temperature_: float = 1.0
         self.is_fitted: bool = False
         self.training_metadata: dict[str, Any] = {}
@@ -234,7 +247,22 @@ class TfidfLogRegAECoder:
         if not transformers:
             raise ValueError(f"Unsupported feature_mode: {self.feature_mode!r}")
 
-        feat_union = FeatureUnion(transformers)
+        weights = {
+            name: (self.char_weight if name == "char" else self.word_weight)
+            for name, _ in transformers
+        }
+        feat_union = FeatureUnion(transformers, transformer_weights=weights)
+        steps: list[tuple[str, Any]] = [("features", feat_union)]
+        if self.svd_components > 0:
+            steps.append(
+                (
+                    "svd",
+                    TruncatedSVD(
+                        n_components=self.svd_components,
+                        random_state=self.random_state,
+                    ),
+                )
+            )
         clf = LogisticRegression(
             C=self.C,
             class_weight=self.class_weight,
@@ -242,7 +270,8 @@ class TfidfLogRegAECoder:
             max_iter=2000,
             random_state=self.random_state,
         )
-        pipe = Pipeline([("features", feat_union), ("clf", clf)])
+        steps.append(("clf", clf))
+        pipe = Pipeline(steps)
         return pipe, char_vec, word_vec
 
     def fit(
@@ -302,7 +331,7 @@ class TfidfLogRegAECoder:
                 if oof_logits is not None:
                     opt = minimize_scalar(
                         _negative_log_likelihood,
-                        bounds=(0.65, 5.0),
+                        bounds=self.temperature_bounds,
                         method="bounded",
                         args=(oof_logits, oof_y_idx),
                     )
@@ -322,6 +351,21 @@ class TfidfLogRegAECoder:
             mean_vec = np.asarray(x_l2[mask].mean(axis=0)).ravel()
             norm_val = float(np.linalg.norm(mean_vec))
             centroids[idx] = mean_vec / norm_val if norm_val > 0.0 else mean_vec
+
+        self.svd_components_matrix_ = None
+        self.svd_class_centroids_ = None
+        if "svd" in pipe.named_steps:
+            svd_step: TruncatedSVD = pipe.named_steps["svd"]
+            self.svd_components_matrix_ = np.asarray(svd_step.components_, dtype=np.float64)
+            z_mat = x_mat @ self.svd_components_matrix_.T
+            z_l2 = l2_normalize(z_mat, norm="l2", copy=True)
+            svd_cents = np.zeros((len(clf.classes_), z_l2.shape[1]), dtype=np.float64)
+            for idx, cid in enumerate(clf.classes_):
+                mask = y == cid
+                mv = np.asarray(z_l2[mask].mean(axis=0)).ravel()
+                nv = float(np.linalg.norm(mv))
+                svd_cents[idx] = mv / nv if nv > 0.0 else mv
+            self.svd_class_centroids_ = svd_cents
 
         self.pipeline = pipe
         self.char_vectorizer = char_vec
@@ -343,9 +387,13 @@ class TfidfLogRegAECoder:
             "feature_mode": self.feature_mode,
             "char_ngram_range": list(self.char_ngram_range),
             "word_ngram_range": list(self.word_ngram_range),
+            "char_weight": self.char_weight,
+            "word_weight": self.word_weight,
+            "svd_components": self.svd_components,
             "C": self.C,
             "class_weight": self.class_weight,
             "temperature": self.temperature_,
+            "temperature_bounds": list(self.temperature_bounds),
             "random_state": self.random_state,
             "n_iter": [int(v) for v in np.atleast_1d(clf.n_iter_)],
             **(training_metadata or {}),
@@ -357,9 +405,15 @@ class TfidfLogRegAECoder:
             raise RuntimeError("TfidfLogRegAECoder is not fitted or loaded.")
         blocks = []
         if self.char_vectorizer is not None:
-            blocks.append(self.char_vectorizer.transform(canon_texts))
+            blk = self.char_vectorizer.transform(canon_texts)
+            if self.char_weight != 1.0:
+                blk = blk * self.char_weight
+            blocks.append(blk)
         if self.word_vectorizer is not None:
-            blocks.append(self.word_vectorizer.transform(canon_texts))
+            blk = self.word_vectorizer.transform(canon_texts)
+            if self.word_weight != 1.0:
+                blk = blk * self.word_weight
+            blocks.append(blk)
         if len(blocks) == 1:
             return blocks[0]
         return csr_matrix(hstack(blocks))
@@ -371,16 +425,31 @@ class TfidfLogRegAECoder:
         """Compute probabilities, centroid cosines, TF-IDF nnz counts, and word-vocab hits."""
         assert self.coef_ is not None and self.intercept_ is not None and self.class_centroids_ is not None
         x_mat = self._transform_texts(canon_texts)
-        logits = x_mat @ self.coef_.T + self.intercept_
+        if self.svd_components_matrix_ is not None:
+            x_dense = x_mat @ self.svd_components_matrix_.T
+            logits = x_dense @ self.coef_.T + self.intercept_
+            x_l2 = l2_normalize(x_dense, norm="l2", copy=True)
+            assert self.svd_class_centroids_ is not None
+            cosines = np.clip(np.asarray(x_l2 @ self.svd_class_centroids_.T), 0.0, 1.0)
+        else:
+            logits = x_mat @ self.coef_.T + self.intercept_
+            x_l2 = l2_normalize(x_mat, norm="l2", copy=True)
+            cosines = np.clip(np.asarray(x_l2 @ self.class_centroids_.T), 0.0, 1.0)
         probs = _softmax(logits, temperature=self.temperature_)
-        x_l2 = l2_normalize(x_mat, norm="l2", copy=True)
-        cosines = np.clip(np.asarray(x_l2 @ self.class_centroids_.T), 0.0, 1.0)
         nnz = np.asarray(x_mat.getnnz(axis=1)).ravel()
         if self.word_vectorizer is not None:
             word_hits = np.asarray(self.word_vectorizer.transform(canon_texts).getnnz(axis=1)).ravel()
         else:
             word_hits = nnz
         return probs, cosines, nnz, word_hits
+
+    def predict_proba_verbatims(self, verbatims: Sequence[str]) -> np.ndarray:
+        """Return calibrated full-class probability matrix ``(N, n_classes)`` for evaluation."""
+        canon_texts = [
+            preprocess_verbatim(v, dictionary=self.dictionary).matching_text for v in verbatims
+        ]
+        probs, _, _, _ = self._score_matrix(canon_texts)
+        return probs
 
     def rank_candidates_batch(
         self,
@@ -591,6 +660,10 @@ class TfidfLogRegAECoder:
             arrays["char_idf"] = np.asarray(self.char_vectorizer.idf_, dtype=np.float64)
         if self.word_vectorizer is not None:
             arrays["word_idf"] = np.asarray(self.word_vectorizer.idf_, dtype=np.float64)
+        if self.svd_components_matrix_ is not None:
+            arrays["svd_components_matrix"] = self.svd_components_matrix_.astype(np.float32)
+        if self.svd_class_centroids_ is not None:
+            arrays["svd_class_centroids"] = self.svd_class_centroids_.astype(np.float32)
         np.savez_compressed(weights_path, **arrays)
 
         label_mapping = {}
@@ -613,9 +686,13 @@ class TfidfLogRegAECoder:
             "min_cosine_ood": self.min_cosine_ood,
             "min_candidate_confidence": self.min_candidate_confidence,
             "temperature": self.temperature_,
+            "temperature_bounds": list(self.temperature_bounds),
             "feature_mode": self.feature_mode,
             "char_ngram_range": list(self.char_ngram_range),
             "word_ngram_range": list(self.word_ngram_range),
+            "char_weight": self.char_weight,
+            "word_weight": self.word_weight,
+            "svd_components": self.svd_components,
             "char_min_df": self.char_min_df,
             "max_char_features": self.max_char_features,
             "max_word_features": self.max_word_features,
@@ -710,6 +787,8 @@ class TfidfLogRegAECoder:
                     "retrain the model cleanly."
                 )
 
+        # Preserve v0.3 explicit 0.15 floor when loading legacy v0.3 artifacts cleanly
+        legacy_min_conf = 0.15 if "min_candidate_confidence" in meta and meta["min_candidate_confidence"] == 0.15 else meta.get("min_candidate_confidence")
         coder = cls(
             feature_mode=meta["feature_mode"],
             char_ngram_range=tuple(meta["char_ngram_range"]),
@@ -717,13 +796,17 @@ class TfidfLogRegAECoder:
             char_min_df=meta["char_min_df"],
             max_char_features=meta["max_char_features"],
             max_word_features=meta["max_word_features"],
+            char_weight=float(meta.get("char_weight", 1.0)),
+            word_weight=float(meta.get("word_weight", 1.0)),
+            svd_components=int(meta.get("svd_components", 0)),
             C=meta["C"],
             class_weight=meta["class_weight"],
             random_state=meta["random_seed"],
+            temperature_bounds=tuple(meta.get("temperature_bounds", [1.0, 5.0])),
             auto_code_threshold=meta["auto_code_threshold"],
             conflict_margin=meta["conflict_margin"],
             min_cosine_ood=meta["min_cosine_ood"],
-            min_candidate_confidence=meta.get("min_candidate_confidence", 0.15),
+            min_candidate_confidence=legacy_min_conf,
             dictionary=dictionary or TERM_DICTIONARY,
             model_version=meta["model_version"],
         )
@@ -734,6 +817,16 @@ class TfidfLogRegAECoder:
             coder.class_centroids_ = np.asarray(npz["class_centroids"], dtype=np.float64)
             char_idf = np.asarray(npz["char_idf"], dtype=np.float64) if "char_idf" in npz else None
             word_idf = np.asarray(npz["word_idf"], dtype=np.float64) if "word_idf" in npz else None
+            coder.svd_components_matrix_ = (
+                np.asarray(npz["svd_components_matrix"], dtype=np.float64)
+                if "svd_components_matrix" in npz
+                else None
+            )
+            coder.svd_class_centroids_ = (
+                np.asarray(npz["svd_class_centroids"], dtype=np.float64)
+                if "svd_class_centroids" in npz
+                else None
+            )
 
         if meta.get("char_vocabulary") is not None and char_idf is not None:
             coder.char_vectorizer = _rebuild_tfidf_vectorizer(

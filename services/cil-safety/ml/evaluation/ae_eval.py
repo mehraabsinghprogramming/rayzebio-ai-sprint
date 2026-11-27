@@ -67,6 +67,10 @@ class ModelValidationSummary:
     safety_false_auto_coded_count: int
     batch_latency_ms_per_item: float
     single_latency_ms_per_item: float
+    top1_brier_score: Optional[float]
+    top1_ece: Optional[float]
+    multiclass_nll: Optional[float]
+    multiclass_brier: Optional[float]
     per_soc_summary: dict[str, dict[str, Any]]
     top_confusions: tuple[dict[str, Any], ...]
     representative_failures: tuple[dict[str, Any], ...]
@@ -325,6 +329,40 @@ def evaluate_coder_on_validation(
         for (g, p), cnt in confusion_counter.most_common(12)
     )
 
+    # Top-1 calibration metrics (Brier + 10-bin ECE) from ranked predictions
+    conf_vals = np.array(
+        [res.top_candidates[0].confidence if res.top_candidates else 0.0 for res in val_results],
+        dtype=np.float64,
+    )
+    correct_vals = np.array([int(t == p) for t, p in zip(y_true, y_pred_top1)], dtype=np.float64)
+    top1_brier = round(float(np.mean((conf_vals - correct_vals) ** 2)), 4) if len(y_true) > 0 else None
+    ece_acc = 0.0
+    if len(y_true) > 0:
+        for b_idx in range(10):
+            lo, hi = b_idx * 0.1, (b_idx + 1) * 0.1
+            mask = (conf_vals >= lo) & (conf_vals <= hi if b_idx == 9 else conf_vals < hi)
+            if np.any(mask):
+                ece_acc += (np.sum(mask) / len(y_true)) * abs(
+                    float(np.mean(conf_vals[mask])) - float(np.mean(correct_vals[mask]))
+                )
+    top1_ece = round(float(ece_acc), 4) if len(y_true) > 0 else None
+
+    # Full multi-class probabilistic NLL & Brier when underlying engine exposes class probabilities
+    multiclass_nll: Optional[float] = None
+    multiclass_brier: Optional[float] = None
+    engine = getattr(coder, "_engine", coder)
+    if hasattr(engine, "predict_proba_verbatims") and hasattr(engine, "classes_"):
+        probs_full = np.asarray(engine.predict_proba_verbatims([r.verbatim for r in val_records]), dtype=np.float64)
+        cls_list = list(engine.classes_)
+        cls_map = {str(c): i for i, c in enumerate(cls_list)}
+        if all(t in cls_map for t in y_true) and probs_full.shape == (len(y_true), len(cls_list)):
+            y_idx = np.array([cls_map[t] for t in y_true], dtype=int)
+            p_gold = np.clip(probs_full[np.arange(len(y_true)), y_idx], 1e-12, 1.0)
+            multiclass_nll = round(float(-np.mean(np.log(p_gold))), 4)
+            y_onehot = np.zeros_like(probs_full)
+            y_onehot[np.arange(len(y_true)), y_idx] = 1.0
+            multiclass_brier = round(float(np.mean(np.sum((probs_full - y_onehot) ** 2, axis=1))), 4)
+
     return ModelValidationSummary(
         model_name=model_name,
         model_version=coder.model_version,
@@ -347,6 +385,10 @@ def evaluate_coder_on_validation(
         safety_false_auto_coded_count=safety_false_auto,
         batch_latency_ms_per_item=batch_ms_per_item,
         single_latency_ms_per_item=single_ms_per_item,
+        top1_brier_score=top1_brier,
+        top1_ece=top1_ece,
+        multiclass_nll=multiclass_nll,
+        multiclass_brier=multiclass_brier,
         per_soc_summary=per_soc_formatted,
         top_confusions=top_confusions,
         representative_failures=tuple(failures[:12]),

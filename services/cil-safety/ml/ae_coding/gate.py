@@ -77,6 +77,20 @@ def apply_confidence_gate(
             is_ambiguous=False,
         )
 
+    # 1b. Prompt injection / punctuation-only / non-clinical noise
+    if preprocessed.is_unsafe_or_injected:
+        return GateDecision(
+            top_candidates=[],
+            top_1_term_id=None,
+            top_1_confidence=0.0,
+            review_status=ReviewStatus.REVIEW_REQUIRED,
+            review_reason=(
+                "[UNSAFE_OR_NONCLINICAL_INPUT] Detected non-clinical markup, injection pattern, or non-alphabetic input; "
+                "manual review required."
+            ),
+            is_ambiguous=False,
+        )
+
     # 2. Negated expression ("no nausea", "denies chest pain", "without fever")
     if preprocessed.has_negation:
         cues = ", ".join(preprocessed.negation_cues)

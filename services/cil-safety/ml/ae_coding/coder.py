@@ -12,12 +12,28 @@ Usage by Tanmay's FastAPI service (local Python import, no HTTP hop):
 from __future__ import annotations
 
 from functools import lru_cache
+import json
 from pathlib import Path
 from typing import Any, Literal, Optional, Sequence, Union
 
 from .baseline import RapidFuzzAECoder
 from .classifier import DEFAULT_ARTIFACT_DIR, TfidfLogRegAECoder
+from .hybrid import DEFAULT_HYBRID_ARTIFACT_DIR, HybridRerankerAECoder
 from .interface import AECodingRequest, AECodingResult
+
+BackendType = Literal["hybrid", "tfidf_logreg", "rapidfuzz", "auto"]
+
+
+def _load_persisted_model(
+    artifact_dir: Path,
+) -> Union[HybridRerankerAECoder, TfidfLogRegAECoder]:
+    """Load a SHA-256-verified persisted AE model safely without pickle."""
+    meta_path = artifact_dir / "metadata.json"
+    if meta_path.is_file():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if meta.get("model_type") == "HybridRerankerAECoder":
+            return HybridRerankerAECoder.load(artifact_dir)
+    return TfidfLogRegAECoder.load(artifact_dir)
 
 
 class AECoder:
@@ -31,22 +47,42 @@ class AECoder:
     def __init__(
         self,
         *,
-        backend: Literal["tfidf_logreg", "rapidfuzz"] = "tfidf_logreg",
-        artifact_dir: Union[str, Path] = DEFAULT_ARTIFACT_DIR,
+        backend: BackendType = "auto",
+        artifact_dir: Optional[Union[str, Path]] = None,
         auto_code_threshold: Optional[float] = None,
     ) -> None:
-        self.backend = backend
-        self.artifact_dir = Path(artifact_dir)
-
-        if backend == "tfidf_logreg":
-            engine = TfidfLogRegAECoder.load(self.artifact_dir)
+        if backend == "auto":
+            resolved_dir = Path(artifact_dir) if artifact_dir is not None else DEFAULT_HYBRID_ARTIFACT_DIR
+            if not resolved_dir.is_dir():
+                resolved_dir = DEFAULT_ARTIFACT_DIR
+            engine = _load_persisted_model(resolved_dir)
             if auto_code_threshold is not None:
                 engine.auto_code_threshold = float(auto_code_threshold)
-            self._engine: Union[TfidfLogRegAECoder, RapidFuzzAECoder] = engine
+            self.backend = "hybrid" if isinstance(engine, HybridRerankerAECoder) else "tfidf_logreg"
+            self.artifact_dir = resolved_dir
+            self._engine: Union[HybridRerankerAECoder, TfidfLogRegAECoder, RapidFuzzAECoder] = engine
+        elif backend == "hybrid":
+            resolved_dir = Path(artifact_dir) if artifact_dir is not None else DEFAULT_HYBRID_ARTIFACT_DIR
+            engine = HybridRerankerAECoder.load(resolved_dir)
+            if auto_code_threshold is not None:
+                engine.auto_code_threshold = float(auto_code_threshold)
+            self.backend = "hybrid"
+            self.artifact_dir = resolved_dir
+            self._engine = engine
+        elif backend == "tfidf_logreg":
+            resolved_dir = Path(artifact_dir) if artifact_dir is not None else DEFAULT_ARTIFACT_DIR
+            engine = _load_persisted_model(resolved_dir)
+            if auto_code_threshold is not None:
+                engine.auto_code_threshold = float(auto_code_threshold)
+            self.backend = "tfidf_logreg"
+            self.artifact_dir = resolved_dir
+            self._engine = engine
         elif backend == "rapidfuzz":
             kwargs: dict[str, Any] = {}
             if auto_code_threshold is not None:
                 kwargs["auto_code_threshold"] = float(auto_code_threshold)
+            self.backend = "rapidfuzz"
+            self.artifact_dir = Path(artifact_dir) if artifact_dir is not None else DEFAULT_ARTIFACT_DIR
             self._engine = RapidFuzzAECoder(**kwargs)
         else:
             raise ValueError(f"Unsupported AE coder backend: {backend!r}")
@@ -61,9 +97,10 @@ class AECoder:
 
     def get_model_metadata(self) -> dict[str, Any]:
         """Return safe inspection metadata for health-check / audit reporting."""
-        if isinstance(self._engine, TfidfLogRegAECoder):
+        if isinstance(self._engine, (HybridRerankerAECoder, TfidfLogRegAECoder)):
             return {
                 "backend": self.backend,
+                "model_type": type(self._engine).__name__,
                 "model_version": self.model_version,
                 "auto_code_threshold": self.auto_code_threshold,
                 "temperature": self._engine.temperature_,
@@ -73,6 +110,7 @@ class AECoder:
             }
         return {
             "backend": self.backend,
+            "model_type": type(self._engine).__name__,
             "model_version": self.model_version,
             "auto_code_threshold": self.auto_code_threshold,
             "scorer": self._engine.scorer,
@@ -91,9 +129,9 @@ class AECoder:
         return self._engine.code_batch(requests)
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def get_default_ae_coder(
-    backend: Literal["tfidf_logreg", "rapidfuzz"] = "tfidf_logreg",
+    backend: BackendType = "auto",
 ) -> AECoder:
     """Return a cached :class:`AECoder` instance so the model is loaded once per process."""
     return AECoder(backend=backend)
