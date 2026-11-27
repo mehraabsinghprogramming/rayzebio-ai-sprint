@@ -167,4 +167,10 @@ Currently, ML-proposed fixtures live in `ml-proposed-contracts/` to signal they 
 
 ---
 
-*Document generated: Day 2 Sprint (2026-11-25) — awaiting lead developer responses before Day 3 implementation.*
+*Document generated: Day 2 Sprint (2026-11-25).*
+
+### Day 4 Status Update (2026-11-27)
+- **Q1–Q10:** All provisional defaults remain `[PROVISIONAL — PENDING APPROVAL]` pending formal sponsor/lead developer sign-off.
+- **Q1 (Creatinine Grading):** Continues to return `CTCAEGrade.PENDING (-2)` with `GradingStatus.PENDING_CLARIFICATION` and is excluded from severe lab numerator/denominator calculations.
+- **Q2 & Q4 (Reconciliation Temporal Window & Ambiguity):** Evaluated across 9 explicit scenario cases in `ml-proposed-contracts/fixtures/reconciliation_scenarios.json` (`exact +7d`, `+8d miss`, `wrong_term`, `wrong_usubjid`, `multiple_abnormals`, `ongoing_ae`, `YYYY-MM` partial dates, and unverified `AMBIGUOUS` AEs) while Tanmay owns final production reconciliation rules.
+- **Q5 (Auto-Code Threshold):** Day 4 champion `CIL-AE-HYBRID-v0.4-DEMO` carries a development-calibrated operational default threshold of **`0.90`** (`98.00%` precision on `DEV_BENCHMARK_V1`, `97.83%` on untouched `DEV_HOLDOUT_V2`), configurable at runtime pending clinical sign-off.

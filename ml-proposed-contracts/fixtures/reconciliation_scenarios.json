@@ -1,0 +1,330 @@
+{
+  "disclaimer": "INDEPENDENT RECONCILIATION EVALUATION SCENARIOS (ML Evaluation Owner: Mehraab Singh). Evaluates Tanmay's external safety reconciliation engine; does NOT implement the production service reconciliation engine.",
+  "study_id": "RZ-SIM-001",
+  "provisional_temporal_window_days": 7,
+  "scenarios": [
+    {
+      "scenario_id": "REC-01-EXACT-7D-BOUNDARY-MATCH",
+      "category": "within_window_boundary",
+      "description": "Severe Grade 4 Platelets on 2024-05-10 with coded CIL-AE-001 (Thrombocytopenia) AE starting 2024-05-17 (+7 days exact boundary).",
+      "lb_record": {
+        "LBSEQ": "101",
+        "USUBJID": "RZ-SIM-001-EVAL-0001",
+        "LBTEST": "PLATELETS",
+        "LBRESN": 20.0,
+        "LBUNIT": "10^9/L",
+        "LBSTNRLO": 150.0,
+        "LBSTNRHI": 400.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-101",
+          "USUBJID": "RZ-SIM-001-EVAL-0001",
+          "AEVERBATIM": "severe low platelets",
+          "CODED_TERM_ID": "CIL-AE-001",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-05-17",
+          "AEENDTC": "2024-05-24",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 4,
+        "expected_target_term_id": "CIL-AE-001",
+        "expected_reconciliation_status": "MATCHED",
+        "is_gap": false,
+        "matched_ae_seqs": ["AE-101"],
+        "requires_human_review": false
+      }
+    },
+    {
+      "scenario_id": "REC-02-OUTSIDE-8D-WINDOW-MISS",
+      "category": "outside_window_miss",
+      "description": "Grade 3 Neutrophils on 2024-05-10 with CIL-AE-002 AE starting 2024-05-18 (+8 days, strictly outside +/-7d window).",
+      "lb_record": {
+        "LBSEQ": "102",
+        "USUBJID": "RZ-SIM-001-EVAL-0002",
+        "LBTEST": "NEUTROPHILS",
+        "LBRESN": 800.0,
+        "LBUNIT": "/µL",
+        "LBSTNRLO": 1800.0,
+        "LBSTNRHI": 7000.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-102",
+          "USUBJID": "RZ-SIM-001-EVAL-0002",
+          "AEVERBATIM": "neutropenia",
+          "CODED_TERM_ID": "CIL-AE-002",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-05-18",
+          "AEENDTC": "2024-05-26",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-002",
+        "expected_reconciliation_status": "UNRECONCILED_GAP",
+        "is_gap": true,
+        "matched_ae_seqs": [],
+        "requires_human_review": true
+      }
+    },
+    {
+      "scenario_id": "REC-03-WRONG-TERM-MISMATCH",
+      "category": "wrong_term",
+      "description": "Grade 3 Platelets (expects CIL-AE-001 Thrombocytopenia) on 2024-05-10, but subject only has CIL-AE-004 (Anaemia) on 2024-05-11.",
+      "lb_record": {
+        "LBSEQ": "103",
+        "USUBJID": "RZ-SIM-001-EVAL-0003",
+        "LBTEST": "PLATELETS",
+        "LBRESN": 42000.0,
+        "LBUNIT": "/µL",
+        "LBSTNRLO": 150000.0,
+        "LBSTNRHI": 400000.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-103",
+          "USUBJID": "RZ-SIM-001-EVAL-0003",
+          "AEVERBATIM": "low hemoglobin",
+          "CODED_TERM_ID": "CIL-AE-004",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-05-11",
+          "AEENDTC": "2024-05-18",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-001",
+        "expected_reconciliation_status": "UNRECONCILED_GAP",
+        "is_gap": true,
+        "matched_ae_seqs": [],
+        "requires_human_review": true
+      }
+    },
+    {
+      "scenario_id": "REC-04-WRONG-USUBJID-NO-CROSS-MATCH",
+      "category": "wrong_usubjid",
+      "description": "Grade 3 Haemoglobin for subject EVAL-0004 must NEVER match an identical CIL-AE-004 AE on subject EVAL-0999 on the exact same date.",
+      "lb_record": {
+        "LBSEQ": "104",
+        "USUBJID": "RZ-SIM-001-EVAL-0004",
+        "LBTEST": "HAEMOGLOBIN",
+        "LBRESN": 75.0,
+        "LBUNIT": "g/L",
+        "LBSTNRLO": 120.0,
+        "LBSTNRHI": 160.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-104",
+          "USUBJID": "RZ-SIM-001-EVAL-0999",
+          "AEVERBATIM": "anaemia",
+          "CODED_TERM_ID": "CIL-AE-004",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-05-10",
+          "AEENDTC": "2024-05-20",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-004",
+        "expected_reconciliation_status": "UNRECONCILED_GAP",
+        "is_gap": true,
+        "matched_ae_seqs": [],
+        "requires_human_review": true
+      }
+    },
+    {
+      "scenario_id": "REC-05-MULTIPLE-ABNORMALS-SINGLE-AE",
+      "category": "multiple_abnormals",
+      "description": "Subject has severe Grade 4 Platelets on 2024-05-12 following Grade 3 Platelets on 2024-05-08; both fall within the same documented CIL-AE-001 interval (2024-05-07 to 2024-05-16).",
+      "lb_record": {
+        "LBSEQ": "105B",
+        "USUBJID": "RZ-SIM-001-EVAL-0005",
+        "LBTEST": "PLATELETS",
+        "LBRESN": 18.0,
+        "LBUNIT": "10^9/L",
+        "LBSTNRLO": 150.0,
+        "LBSTNRHI": 400.0,
+        "LBDTC": "2024-05-12"
+      },
+      "companion_lb_records": [
+        {
+          "LBSEQ": "105A",
+          "USUBJID": "RZ-SIM-001-EVAL-0005",
+          "LBTEST": "PLATELETS",
+          "LBRESN": 40.0,
+          "LBUNIT": "10^9/L",
+          "LBSTNRLO": 150.0,
+          "LBSTNRHI": 400.0,
+          "LBDTC": "2024-05-08"
+        }
+      ],
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-105",
+          "USUBJID": "RZ-SIM-001-EVAL-0005",
+          "AEVERBATIM": "thrombocytopenia",
+          "CODED_TERM_ID": "CIL-AE-001",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-05-07",
+          "AEENDTC": "2024-05-16",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 4,
+        "expected_target_term_id": "CIL-AE-001",
+        "expected_reconciliation_status": "MATCHED",
+        "is_gap": false,
+        "matched_ae_seqs": ["AE-105"],
+        "requires_human_review": false
+      }
+    },
+    {
+      "scenario_id": "REC-06-ONGOING-AE-BEFORE-LAB-NULL-END",
+      "category": "ongoing_ae",
+      "description": "Ongoing CIL-AE-003 (Lymphopenia) began 2024-04-01 with AEENDTC empty and AEONGO='Y'; severe G3 Lymphocytes on 2024-05-20 overlaps the ongoing AE and is MATCHED despite AESTDTC >7 days earlier.",
+      "lb_record": {
+        "LBSEQ": "106",
+        "USUBJID": "RZ-SIM-001-EVAL-0006",
+        "LBTEST": "LYMPHOCYTES",
+        "LBRESN": 0.35,
+        "LBUNIT": "10^9/L",
+        "LBSTNRLO": 1.0,
+        "LBSTNRHI": 4.0,
+        "LBDTC": "2024-05-20"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-106",
+          "USUBJID": "RZ-SIM-001-EVAL-0006",
+          "AEVERBATIM": "persistent lymphopenia",
+          "CODED_TERM_ID": "CIL-AE-003",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-04-01",
+          "AEENDTC": "",
+          "AEONGO": "Y"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-003",
+        "expected_reconciliation_status": "MATCHED",
+        "is_gap": false,
+        "matched_ae_seqs": ["AE-106"],
+        "requires_human_review": false
+      }
+    },
+    {
+      "scenario_id": "REC-07-PARTIAL-DATE-YYYY-MM",
+      "category": "partial_date",
+      "description": "Severe Grade 3 Neutrophils carries partial LBDTC='2024-03'; date must NEVER be silently imputed to '2024-03-01' and must flag clinical/partial-date review.",
+      "lb_record": {
+        "LBSEQ": "107",
+        "USUBJID": "RZ-SIM-001-EVAL-0007",
+        "LBTEST": "NEUTROPHILS",
+        "LBRESN": 0.70,
+        "LBUNIT": "10^9/L",
+        "LBSTNRLO": 1.8,
+        "LBSTNRHI": 7.0,
+        "LBDTC": "2024-03"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-107",
+          "USUBJID": "RZ-SIM-001-EVAL-0007",
+          "AEVERBATIM": "low anc",
+          "CODED_TERM_ID": "CIL-AE-002",
+          "REVIEW_STATUS": "AUTO_CODED",
+          "AESTDTC": "2024-03-22",
+          "AEENDTC": "2024-03-30",
+          "AEONGO": "N"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-002",
+        "expected_reconciliation_status": "INDETERMINATE_PARTIAL_DATE",
+        "is_gap": null,
+        "is_partial_date": true,
+        "requires_human_review": true
+      }
+    },
+    {
+      "scenario_id": "REC-08-AMBIGUOUS-UNCODED-AE",
+      "category": "ambiguous_ae",
+      "description": "Severe Grade 3 Neutrophils on 2024-05-10 with same-day AE flagged AMBIGUOUS / unverified (top_1_term_id=None); requires human adjudication rather than blind gap suppression.",
+      "lb_record": {
+        "LBSEQ": "108",
+        "USUBJID": "RZ-SIM-001-EVAL-0008",
+        "LBTEST": "NEUTROPHILS",
+        "LBRESN": 0.65,
+        "LBUNIT": "10^9/L",
+        "LBSTNRLO": 1.8,
+        "LBSTNRHI": 7.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [
+        {
+          "AESEQ": "AE-108",
+          "USUBJID": "RZ-SIM-001-EVAL-0008",
+          "AEVERBATIM": "possible neutropenia vs infection?",
+          "CODED_TERM_ID": null,
+          "REVIEW_STATUS": "AMBIGUOUS",
+          "AESTDTC": "2024-05-10",
+          "AEENDTC": "",
+          "AEONGO": "Y"
+        }
+      ],
+      "expected": {
+        "eligible_for_reconciliation": true,
+        "expected_lab_grade": 3,
+        "expected_target_term_id": "CIL-AE-002",
+        "expected_reconciliation_status": "PENDING_AE_CONFIRMATION",
+        "is_gap": null,
+        "requires_human_review": true
+      }
+    },
+    {
+      "scenario_id": "REC-09-CREATININE-PENDING-EXCLUDED",
+      "category": "pending_analyte_excluded",
+      "description": "Elevated Creatinine returns CTCAEGrade.PENDING (-2) per Q1 and is excluded from reconciliation numerator/denominator without emitting false gaps.",
+      "lb_record": {
+        "LBSEQ": "109",
+        "USUBJID": "RZ-SIM-001-EVAL-0009",
+        "LBTEST": "CREATININE",
+        "LBRESN": 250.0,
+        "LBUNIT": "µmol/L",
+        "LBSTNRLO": 60.0,
+        "LBSTNRHI": 110.0,
+        "LBDTC": "2024-05-10"
+      },
+      "candidate_ae_records": [],
+      "expected": {
+        "eligible_for_reconciliation": false,
+        "expected_lab_grade": -2,
+        "expected_target_term_id": null,
+        "expected_reconciliation_status": "EXCLUDED_PENDING_CLARIFICATION",
+        "is_gap": null,
+        "requires_human_review": true
+      }
+    }
+  ]
+}

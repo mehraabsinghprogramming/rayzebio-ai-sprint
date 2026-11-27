@@ -109,7 +109,7 @@ HAND_BUILT_BOUNDARY_CASES: list[
 
 def test_hand_built_boundary_suite_count_and_all_cases() -> None:
     """Acceptance suite includes >= 40 hand-built boundary/conversion cases with 100% pass rate."""
-    assert len(HAND_BUILT_BOUNDARY_CASES) >= 40  # 55 hand-built cases
+    assert len(HAND_BUILT_BOUNDARY_CASES) >= 40  # 56 hand-built cases
 
     for (
         case_id,
