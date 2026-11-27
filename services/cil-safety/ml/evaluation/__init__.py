@@ -8,10 +8,13 @@ Day 3: Reproducible non-leaking AE dev dataset (`ae_dataset.py`) and
 
 from .ae_dataset import (
     SAFETY_VALIDATION_CASES,
+    VALIDATION_HOLDOUT_V2_PARAPHRASES,
     VALIDATION_PARAPHRASES,
     AEExampleRecord,
     LeakageReport,
     build_ae_development_dataset,
+    build_ae_holdout_v2_dataset,
+    verify_split_separation,
     verify_train_val_dictionary_leakage,
 )
 from .ae_eval import (
@@ -19,6 +22,19 @@ from .ae_eval import (
     ModelValidationSummary,
     ThresholdMetrics,
     evaluate_coder_on_validation,
+)
+from .reconciliation_eval import (
+    ReconciliationScoreReport,
+    extract_synthetic_reconciliation_gold,
+    load_reconciliation_scenarios,
+    prepare_ml_inputs_for_scenario,
+    score_reconciliation_predictions,
+)
+from .run_locked_test_eval import (
+    compute_cohens_kappa,
+    load_human_annotations_csv,
+    prepare_blinded_annotation_workbook,
+    run_locked_test_evaluation,
 )
 from .plan import (
     MAX_HUMAN_REVIEW_RATE,
@@ -53,6 +69,7 @@ __all__ = [
     "NEAR_DUPLICATE_THRESHOLD",
     "NearDuplicatePair",
     "ReconciliationEvalCriteria",
+    "ReconciliationScoreReport",
     "SAFETY_VALIDATION_CASES",
     "SplitIntegrityReport",
     "SplitType",
@@ -63,11 +80,22 @@ __all__ = [
     "TRAIN_FRACTION",
     "ThresholdMetrics",
     "VAL_FRACTION",
+    "VALIDATION_HOLDOUT_V2_PARAPHRASES",
     "VALIDATION_PARAPHRASES",
     "build_ae_development_dataset",
+    "build_ae_holdout_v2_dataset",
     "check_locked_test_readiness",
+    "compute_cohens_kappa",
     "detect_near_duplicates",
     "evaluate_coder_on_validation",
+    "extract_synthetic_reconciliation_gold",
+    "load_human_annotations_csv",
+    "load_reconciliation_scenarios",
+    "prepare_blinded_annotation_workbook",
+    "prepare_ml_inputs_for_scenario",
+    "run_locked_test_evaluation",
+    "score_reconciliation_predictions",
     "validate_split_integrity",
+    "verify_split_separation",
     "verify_train_val_dictionary_leakage",
 ]

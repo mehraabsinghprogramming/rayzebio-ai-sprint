@@ -116,13 +116,16 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 
 `services/cil-safety/ml/tests/conftest.py` adds `services/cil-safety` to `sys.path` automatically and provides `repo_root`, `cil_safety_dir`, `synthetic_data_dir`, and `study_config` fixtures.
 
-### Latest Day 3 Verification (`feature/ae-coding-model` + `feature/lab-grading`)
+### Latest Day 4 Verification (`feature/ae-model-optimization` + `feature/ml-final-evaluation`)
 
-- **Command:** `pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
+- **Command:** `.venv/bin/python -m pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-report=term-missing`
 - **Runtime:** Python `3.11.18` (`.venv`), `pytest 8.4.2`, offline execution verified
-- **AE Coding Branch Result:** `69 passed, 0 failed, 0 skipped` (`93%` coverage across Day 1–3 AE modules)
-- **Lab Grading Branch Result:** `56 passed, 0 failed, 0 skipped` (includes `55` hand-built boundary/unit cases, `94%` coverage)
-- **Validation Metrics (`docs/day3_ae_validation_report.md`):** TF-IDF + Logistic Regression (`CIL-AE-TFIDF-LR-v0.3-DEMO`) achieves `70.90%` Top-1 and `83.28%` Top-3 accuracy (`97.50%` auto-coded accuracy at `0.95` threshold, `20/20` safety pass) on `299` strictly non-leaking held-out paraphrases (`TEST_LOCKED` remains empty & pending `>= 300` human annotations).
+- **AE Coding Champion (`CIL-AE-HYBRID-v0.4-DEMO`):**
+  - `DEV_BENCHMARK_V1` (`n=299`): `71.24%` Top-1, `85.95%` Top-3, `70.69%` Macro F1, `33.44%` auto-coding coverage at `98.00%` precision (`threshold=0.90`), `ECE=0.0498`, `36/36` safety cases passed (`0` false auto-codes).
+  - Untouched `DEV_HOLDOUT_V2` (`n=200`): `70.00%` Top-1 (`+4.50 pp` vs Day 3 `v0.3`, `+16.00 pp` vs `RapidFuzz`), `83.00%` Top-3, `67.67%` Macro F1, `23.00%` coverage at `97.83%` precision (`1` error), `ECE=0.0682`, `36/36` safety cases passed.
+  - Preserved legacy Day 3 model (`CIL-AE-TFIDF-LR-v0.3-DEMO`) in `ml/models/artifacts/ae_tfidf_logreg/`.
+- **Lab Grading & Reconciliation Readiness:** `56` hand-built boundary/unit cases pass `100%`; Creatinine returns `CTCAEGrade.PENDING (-2)`; full `lb.csv` (`2,400` rows -> `45` severe G3+ / `15` gaps / `30` matched / `480` PENDING) and all `9` scenarios in `ml-proposed-contracts/fixtures/reconciliation_scenarios.json` verified via `reconciliation_eval.py`.
+- **`TEST_LOCKED` Safeguard:** Empty (`0` human annotations) and explicitly blocked (`PENDING_HUMAN_ANNOTATIONS`, exit code `2`) in `ml/evaluation/run_locked_test_eval.py` until `>= 300` hand-labelled non-AI records are collected. See [evaluation-report.md](../../docs/evaluation-report.md) and [model-card.md](../../docs/model-card.md).
 
 ---
 
@@ -136,11 +139,11 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/tests/conftest.py` | ✅ Done | Shared `sys.path` & pytest fixtures |
 | `ml/data_gen/` | ✅ Done | Seeded `DM`, `EX`, `AE`, `LB` generator + CLI runner |
 | `ml/terminology/` | ✅ Done | Original non-MedDRA demonstration dictionary (`100` terms, `13` SOCs) |
-| `ml/preprocessing/` | ✅ Done | Unicode/abbrev/UK-US clinical normalisation + negation/uncertainty/ambiguity flags |
-| `ml/ae_coding/` & `ml/models/` | ✅ Done | RapidFuzz baseline, TF-IDF + LogReg classifier (`CIL-AE-TFIDF-LR-v0.3-DEMO`), safety gate, pickle-free JSON+NPZ persistence |
-| `ml/lab/` (`feature/lab-grading`) | ✅ Done | Deterministic lab unit converter & CTCAE grading engine; Creatinine `PENDING` |
-| `ml/evaluation/` | ✅ Done | Split policy (`plan.py`), non-leaking dev dataset (`ae_dataset.py`), model validation (`ae_eval.py`) |
-| Service integration (`api/`) | ⏳ Pending Tanmay | Standalone ML interfaces verified; HTTP endpoints await Tanmay's FastAPI service |
+| `ml/preprocessing/` | ✅ Done | Unicode/abbrev/UK-US normalisation + Day 4 negation/double-negation/historical/injection guards |
+| `ml/ae_coding/` & `ml/models/` | ✅ Done | Champion `CIL-AE-HYBRID-v0.4-DEMO` (`ae_hybrid_v04/`), Day 3 `v0.3`, RapidFuzz, SHA-256 JSON+NPZ |
+| `ml/lab/` (`feature/lab-grading`) | ✅ Done | Deterministic lab unit converter & CTCAE grading engine; `56` boundary cases + Creatinine `PENDING` |
+| `ml/evaluation/` | ✅ Done | `DEV_BENCHMARK_V1` (`299`), untouched `DEV_HOLDOUT_V2` (`200`), `reconciliation_eval.py`, blinded `run_locked_test_eval.py` |
+| Service integration (`ml/integration/` vs backend) | 🔄 Partial | ML integration adapters verified locally; FastAPI/DB/RBAC/reconciliation engine/Docker await Tanmay |
 
 ---
 
