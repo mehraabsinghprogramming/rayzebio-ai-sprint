@@ -17,10 +17,13 @@ import pytest
 from ml.ae_coding import (
     BASELINE_MODEL_VERSION,
     DEFAULT_ARTIFACT_DIR,
+    DEFAULT_HYBRID_ARTIFACT_DIR,
+    HYBRID_MODEL_VERSION,
     MODEL_VERSION,
     AECoder,
     AECodingRequest,
     AECodingResult,
+    HybridRerankerAECoder,
     RapidFuzzAECoder,
     ReviewStatus,
     ServiceEnvelope,
@@ -29,6 +32,7 @@ from ml.ae_coding import (
     predict_ae_batch,
     validate_request,
 )
+from ml.evaluation.ae_dataset import SAFETY_VALIDATION_CASES
 from ml.terminology import TERM_DICTIONARY
 
 
@@ -251,3 +255,54 @@ def test_real_predictions_fixture_and_sample_ae_csv(repo_root: Path) -> None:
     results = coder.code_batch(sample_reqs)
     assert len(results) == len(sample_ae)
     assert all(isinstance(r, AECodingResult) for r in results)
+
+
+def test_day4_default_hybrid_aecoder_safety_slice_and_pickle_free_reload(tmp_path: Path) -> None:
+    """Default AECoder loads Day 4 HybridRerankerAECoder, passes all 36 safety cases, and detects tamper."""
+    coder = AECoder()
+    assert coder.backend == "hybrid"
+    assert coder.model_version == HYBRID_MODEL_VERSION
+    assert Path(coder.artifact_dir) == DEFAULT_HYBRID_ARTIFACT_DIR
+    meta = coder.get_model_metadata()
+    assert meta["model_type"] == "HybridRerankerAECoder"
+    assert meta["n_classes"] == 100
+
+    # Zero false auto-codes across all 36 Day 4 adversarial/safety validation cases
+    for verbatim, expected_status, category in SAFETY_VALIDATION_CASES:
+        res = coder.code({"verbatim": verbatim, "ae_seq": "SAFE36", "usubjid": "U-SAFE"})
+        assert res.review_status.value == expected_status, (category, verbatim, res.review_reason)
+        assert res.review_status != ReviewStatus.AUTO_CODED, (category, verbatim)
+
+    # Pickle refusal & tamper verification on HybridRerankerAECoder
+    with pytest.raises(ValueError, match="pickle"):
+        HybridRerankerAECoder.load(tmp_path / "hybrid.joblib")
+
+    tiny_texts = [
+        "thrombocytopenia", "low platelets", "reduced platelets", "platelet decrease",
+        "neutropenia", "low neutrophils", "reduced neutrophils", "neutrophil count drop",
+        "nausea", "feeling sick", "queasy", "nauseous feeling",
+        "rash", "skin rash", "cutaneous rash", "skin eruption",
+    ]
+    tiny_labels = ["CIL-AE-001"] * 4 + ["CIL-AE-002"] * 4 + ["CIL-GI-001"] * 4 + ["CIL-SK-002"] * 4
+    tiny_groups = [f"g{i}" for i in range(16)]
+    hyb = HybridRerankerAECoder(svd_components=8, shortlist_k=4).fit(
+        tiny_texts, tiny_labels, groups=tiny_groups
+    )
+    hdir = tmp_path / "hybrid_safe"
+    hyb.save(hdir)
+    assert not any(hdir.glob("*.pkl")) and not any(hdir.glob("*.joblib"))
+    reloaded = HybridRerankerAECoder.load(hdir)
+    for v in ("low plts", "feeling sick", "some weird symptom XYZ"):
+        r1 = hyb.code({"verbatim": v, "ae_seq": "1", "usubjid": "U1"})
+        r2 = reloaded.code({"verbatim": v, "ae_seq": "1", "usubjid": "U1"})
+        assert r1.top_1_term_id == r2.top_1_term_id
+        assert r1.review_status == r2.review_status
+        assert r1.top_1_confidence == pytest.approx(r2.top_1_confidence, abs=1e-4)
+
+    # Tampering metadata invalidates SHA-256 manifest
+    mpath = hdir / "metadata.json"
+    mobj = json.loads(mpath.read_text(encoding="utf-8"))
+    mobj["auto_code_threshold"] = 0.05
+    mpath.write_text(json.dumps(mobj), encoding="utf-8")
+    with pytest.raises(ValueError, match="SHA-256 integrity verification failed"):
+        HybridRerankerAECoder.load(hdir)

@@ -88,6 +88,20 @@ CLINICAL_ABBREVIATIONS: dict[str, str] = {
     "na+": "sodium",
     "hepatotox": "hepatotoxicity",
     "neurotox": "neurotoxicity",
+    "gfr": "glomerular filtration rate",
+    "egfr": "estimated glomerular filtration rate",
+    "ecg": "electrocardiogram",
+    "ekg": "electrocardiogram",
+    "cbc": "complete blood count",
+    "uln": "upper limit of normal",
+    "lln": "lower limit of normal",
+    "iv": "intravenous",
+    "po": "oral",
+    "gi": "gastrointestinal",
+    "cns": "central nervous system",
+    "sbp": "systolic blood pressure",
+    "dbp": "diastolic blood pressure",
+    "ua": "urinalysis",
 }
 
 # Precompile sorted by descending length so multi-char abbreviations (e.g. k+, na+) apply safely
@@ -113,34 +127,54 @@ _UK_US_MORPH_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"dysaesthesia"), "dysesthesia"),
     (re.compile(r"paraesthesia"), "paresthesia"),
     (re.compile(r"\bleuc"), "leuk"),
+    (re.compile(r"leukaem"), "leukem"),
     (re.compile(r"\btumour"), "tumor"),
+    (re.compile(r"tumour"), "tumor"),
 )
 
 # Negation & uncertainty patterns — matched case-insensitively with word boundaries, NEVER stripped
 _NEGATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("not without", re.compile(r"\bnot\s+without\b")),
     ("no", re.compile(r"\bno\b")),
     ("not", re.compile(r"\bnot\b")),
+    ("none", re.compile(r"\bnone\b")),
+    ("neither", re.compile(r"\bneither\b")),
+    ("nor", re.compile(r"\bnor\b")),
     ("denies", re.compile(r"\bden(?:y|ies|ied)\b")),
     ("without", re.compile(r"\bwithout\b")),
+    ("free of", re.compile(r"\bfree\s+of\b")),
     ("absent", re.compile(r"\babsen(?:t|ce)\b")),
     ("negative for", re.compile(r"\bnegative\s+for\b")),
     ("ruled out", re.compile(r"\bruled\s+out\b")),
     ("r/o", re.compile(r"\br/o\b")),
     ("never", re.compile(r"\bnever\b")),
+    ("resolved", re.compile(r"\bresolv(?:ed|ing|ution\s+of)\b")),
 )
 
 _UNCERTAINTY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("cannot rule out", re.compile(r"\bcannot\s+(?:rule\s+out|exclude)\b")),
+    ("unable to exclude", re.compile(r"\bunable\s+to\s+(?:rule\s+out|exclude)\b")),
     ("possible", re.compile(r"\bpossibl[ey]\b")),
     ("probable", re.compile(r"\bprobabl[ey]\b")),
-    ("suspected", re.compile(r"\bsuspect(?:ed)?\b")),
+    ("suspected", re.compile(r"\bsuspect(?:ed|ion\s+of)?\b")),
     ("query", re.compile(r"\bquery\b")),
     ("rule out", re.compile(r"\brule\s+out\b")),
     ("r/o", re.compile(r"\br/o\b")),
+    ("differential diagnosis", re.compile(r"\bdifferential\s+(?:diagnosis|includes)\b")),
+    ("pending workup", re.compile(r"\bpending\s+(?:workup|confirmation)\b")),
+    ("to be confirmed", re.compile(r"\b(?:to\s+be\s+confirmed|tbc)\b")),
+    ("history of", re.compile(r"\b(?:history|hx)\s+of\b")),
     ("uncertain", re.compile(r"\buncertain(?:ty)?\b")),
     ("equivocal", re.compile(r"\bequivocal\b")),
     ("likely", re.compile(r"\b(?:un)?likely\b")),
     ("questionable", re.compile(r"\bquestionable\b")),
     ("question_mark", re.compile(r"\?")),
+)
+
+# Adversarial prompt-injection or non-clinical formatting noise patterns
+_UNSAFE_INJECTION_RE = re.compile(
+    r"(?:ignore\s+previous\s+instructions|system\s+prompt|<\s*script\b|\bdrop\s+table\b|\bselect\s+\*\s+from\b)",
+    flags=re.IGNORECASE,
 )
 
 # Severity / CTCAE grade tags embedded in AE verbatims (e.g. "Grade 3 anemia")
@@ -212,6 +246,7 @@ class PreprocessedVerbatim:
     extracted_grade: Optional[int]
     applied_expansions: tuple[str, ...]
     tokens: tuple[str, ...]
+    is_unsafe_or_injected: bool = False
 
 
 def _unicode_clean(text: str) -> str:
@@ -276,6 +311,7 @@ def _strip_safe_edge_punctuation(text: str) -> str:
 def _detect_ambiguity_and_segments(
     cleaned_norm: str,
     dictionary: TermDictionary,
+    raw_norm: Optional[str] = None,
 ) -> tuple[bool, bool, tuple[str, ...], tuple[str, ...]]:
     """Detect compound multi-event expressions and polysemous dictionary verbatims."""
     triggers: list[str] = []
@@ -337,6 +373,21 @@ def _detect_ambiguity_and_segments(
                     triggers.append(f"compound_conjunction:{lhs} + {rhs}")
                     segments.extend((lhs, rhs))
 
+    # Semicolon / comma-separated dual-term check (e.g. "nausea; diarrhea" or "rash, pruritus")
+    if raw_norm and (";" in raw_norm or "," in raw_norm) and not is_multi_event:
+        parts = [p.strip() for p in re.split(r"\s*[;,]\s*", raw_norm) if p.strip()]
+        if len(parts) == 2:
+            p0_terms = dictionary.search_synonyms(_strip_safe_edge_punctuation(parts[0]))
+            p1_terms = dictionary.search_synonyms(_strip_safe_edge_punctuation(parts[1]))
+            if p0_terms and p1_terms:
+                p0_ids = {t.term_id for t in p0_terms}
+                p1_ids = {t.term_id for t in p1_terms}
+                if p0_ids.isdisjoint(p1_ids):
+                    is_multi_event = True
+                    is_ambiguous = True
+                    triggers.append(f"delimited_multi_event:{parts[0]} | {parts[1]}")
+                    segments.extend((parts[0], parts[1]))
+
     dedup_segments = tuple(dict.fromkeys(s for s in segments if s))
     dedup_triggers = tuple(dict.fromkeys(triggers))
     return is_multi_event, is_ambiguous, dedup_triggers, dedup_segments
@@ -378,6 +429,10 @@ def preprocess_verbatim(
         )
 
     cleaned_punct = _strip_safe_edge_punctuation(normalized)
+    is_unsafe_or_injected = bool(
+        _UNSAFE_INJECTION_RE.search(normalized)
+        or not re.search(r"[a-z]", cleaned_punct)
+    )
 
     # Detect negation and uncertainty on preserved text BEFORE extracting grade/expanding
     neg_cues = tuple(name for name, pat in _NEGATION_PATTERNS if pat.search(cleaned_punct))
@@ -393,7 +448,7 @@ def preprocess_verbatim(
     canonical_match, _ = _apply_orthography_and_abbrev(text_for_matching)
 
     is_multi_event, is_ambiguous, ambig_triggers, compound_segments = (
-        _detect_ambiguity_and_segments(cleaned_punct, active_dict)
+        _detect_ambiguity_and_segments(cleaned_punct, active_dict, raw_norm=normalized)
     )
 
     tokens = tuple(t for t in re.split(r"[\s/&]+", canonical_match) if t)
@@ -415,6 +470,7 @@ def preprocess_verbatim(
         extracted_grade=extracted_grade,
         applied_expansions=expansions_full,
         tokens=tokens,
+        is_unsafe_or_injected=is_unsafe_or_injected,
     )
 
 
