@@ -7,14 +7,15 @@
 
 > [!IMPORTANT]
 > **Evaluation Governance & Honest Scope Boundary:**  
-> All quantitative AE coding results below reflect internal synthetic development benchmarks (`DEV_BENCHMARK_V1`, `n=299`) and an untouched secondary development holdout (`DEV_HOLDOUT_V2`, `n=200`) evaluated with deterministic seed `42` on the fictional 100-term demonstration dictionary (`CIL-ML-v0.1-DEMO`).  
+> All quantitative AE coding results below reflect internal synthetic development benchmarks (`DEV_BENCHMARK_V1`, `n=299`) and a secondary synthetic development holdout (`DEV_HOLDOUT_V2`, `n=200`) evaluated with deterministic seed `42` on the fictional 100-term demonstration dictionary (`CIL-ML-v0.1-DEMO`).  
+> **Important Methodological Note on `DEV_HOLDOUT_V2`:** `DEV_HOLDOUT_V2` is **not** an independent or truly untouched holdout because its normalised strings were included in `forbidden_val_norms` when filtering synthetic `TRAIN` variants in `ae_dataset.py` (influencing training-data filtering). Only `TEST_LOCKED` represents truly independent evaluation.  
 > **`TEST_LOCKED` remains strictly empty (`0` rows; `status = PENDING_HUMAN_ANNOTATIONS`)** pending `>= 300` genuinely hand-labelled, non-AI clinical verbatims verified by qualified coders (`is_ai_generated=False`, `is_human_verified=True`). No synthetic or AI-generated annotations are promoted to final locked testing.
 
 ---
 
 ## 1. Executive Summary (Day 3 -> Day 4 Progression)
 
-On untouched out-of-sample holdout **`DEV_HOLDOUT_V2` (`n=200`, 2 unseen clinical paraphrases per all 100 terms)**:
+On secondary filtered-disjoint development holdout **`DEV_HOLDOUT_V2` (`n=200`, 2 clinical paraphrases per all 100 terms; excluded from `TRAIN` filtering, not causally independent)**:
 - **Top-1 Accuracy:** improved from **`54.00%`** (`RapidFuzz`) and **`65.50%`** (`Day 3 TF-IDF + LogReg v0.3`) to **`70.00%`** (`+4.50 pp` over Day 3, `+16.00 pp` over RapidFuzz).
 - **Top-3 Recall:** improved from **`66.50%`** (`RapidFuzz`) and **`78.50%`** (`Day 3 v0.3`) to **`83.00%`** (`+4.50 pp` over Day 3, `+16.50 pp` over RapidFuzz).
 - **Macro F1:** improved from **`55.12%`** (`RapidFuzz`) and **`66.20%`** (`Day 3 v0.3`) to **`67.67%`**.
@@ -32,7 +33,7 @@ On untouched out-of-sample holdout **`DEV_HOLDOUT_V2` (`n=200`, 2 unseen clinica
 | `TERM_DICTIONARY` (`dictionary_data.json`) | 100 terms / 546 strings | 100 | Fictional demonstration dictionary spanning 13 SOCs | Baseline reference terminology |
 | `TRAIN` (`build_ae_development_dataset`) | 3,218 | 100 | Algorithmic dictionary-seeded compositions, UK/US spelling & root swaps (zero hand-written val echoes) | Zero `>= 0.85` leaks vs V1 & V2 |
 | `DEV_BENCHMARK_V1` (`VALIDATION_PARAPHRASES`) | 299 | 100 | Primary development error analysis, candidate selection & threshold calibration | `val_vs_train=0`, `val_vs_dict=0` |
-| `DEV_HOLDOUT_V2` (`VALIDATION_HOLDOUT_V2_PARAPHRASES`) | 200 | 100 | Created **before** Day 4 training changes; evaluated **once** as untouched secondary dev holdout | `val_vs_train=0`, `val_vs_dict=0`, `v1_vs_v2=0` |
+| `DEV_HOLDOUT_V2` (`VALIDATION_HOLDOUT_V2_PARAPHRASES`) | 200 | 100 | Secondary development holdout used during `TRAIN` near-duplicate exclusion (`forbidden_val_norms`); evaluated at `V1`-selected thresholds (not causally independent) | `val_vs_train=0`, `val_vs_dict=0`, `v1_vs_v2=0` |
 | `SAFETY_VALIDATION_CASES` | 36 | N/A | Negation, double negation, mixed grade+negation, uncertainty, historical, ambiguous, injection, OOD | Never eligible for `AUTO_CODED` |
 | `TEST_LOCKED` (`run_locked_test_eval.py`) | **0** | 0 | Locked final human evaluation (`is_ai_generated=False`, `is_human_verified=True`, `>= 300`) | `PENDING_HUMAN_ANNOTATIONS` (exit code `2`) |
 
@@ -64,7 +65,9 @@ Metrics below are verified deterministically from [day4_ae_benchmark_summary.jso
 
 *Note on neural sentence transformers (`Candidate D` assessment):* `torch`, `transformers`, `sentence-transformers`, and local HuggingFace model caches are absent in the project offline `.venv` (`pyproject.toml` pins lightweight NumPy/SciPy/scikit-learn/RapidFuzz CPU dependencies). Dense LSA via `TruncatedSVD(180)` provides deterministic sub-millisecond latent semantic similarity without heavyweight neural runtime bloat; dense pretrained clinical embeddings remain an honest future enhancement once a locked GPU/offline wheel environment is provisioned.
 
-### 4.2 Untouched Secondary Holdout Generalisation (`DEV_HOLDOUT_V2`, `n=200`, Threshold Frozen from `V1`)
+### 4.2 Secondary Filtered-Disjoint Development Holdout (`DEV_HOLDOUT_V2`, `n=200`, Threshold Frozen from `V1`)
+
+*(Note: `DEV_HOLDOUT_V2` is stored under the legacy JSON key `"v2_untouched_holdout"` in `day4_ae_benchmark_summary.json`, but is a filtered-disjoint development split rather than an independent holdout because it participated in `TRAIN` deduplication filtering.)*
 
 | Candidate Model | Top-1 | Top-3 | Macro F1 | Applied Thr | Auto Cov | Auto Precision | Auto Err | Top-1 ECE | NLL | Brier | Safety |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |

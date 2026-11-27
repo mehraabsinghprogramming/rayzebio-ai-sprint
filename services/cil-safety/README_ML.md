@@ -123,7 +123,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 - **Automated Test Suite:** `100 passed, 0 failed, 0 skipped` (`91%` statement coverage across `3,465` ML lines)
 - **AE Coding Champion (`CIL-AE-HYBRID-v0.4-DEMO`):**
   - `DEV_BENCHMARK_V1` (`n=299`): `71.24%` Top-1, `85.95%` Top-3, `70.69%` Macro F1, `33.44%` auto-coding coverage at `98.00%` precision (`threshold=0.90`), `ECE=0.0498`, `36/36` safety cases passed (`0` false auto-codes).
-  - Untouched `DEV_HOLDOUT_V2` (`n=200`): `70.00%` Top-1 (`+4.50 pp` vs Day 3 `v0.3`, `+16.00 pp` vs `RapidFuzz`), `83.00%` Top-3, `67.67%` Macro F1, `23.00%` coverage at `97.83%` precision (`1` error), `ECE=0.0682`, `36/36` safety cases passed.
+  - Secondary filtered-disjoint development split `DEV_HOLDOUT_V2` (`n=200`, excluded from `TRAIN` filtering — not independent): `70.00%` Top-1 (`+4.50 pp` vs Day 3 `v0.3`, `+16.00 pp` vs `RapidFuzz`), `83.00%` Top-3, `67.67%` Macro F1, `23.00%` coverage at `97.83%` precision (`1` error), `ECE=0.0682`, `36/36` safety cases passed.
   - Preserved legacy Day 3 model (`CIL-AE-TFIDF-LR-v0.3-DEMO`) in `ml/models/artifacts/ae_tfidf_logreg/`.
 - **Lab Grading & Reconciliation Readiness:** `56` hand-built boundary/unit cases pass `100%`; Creatinine returns `CTCAEGrade.PENDING (-2)`; full `lb.csv` (`2,400` rows -> `45` severe G3+ / `15` gaps / `30` matched / `480` PENDING) and all `9` scenarios in `ml-proposed-contracts/fixtures/reconciliation_scenarios.json` verified via `reconciliation_eval.py`.
 - **`TEST_LOCKED` Safeguard:** Empty (`0` human annotations) and explicitly blocked (`PENDING_HUMAN_ANNOTATIONS`, exit code `2`) in `ml/evaluation/run_locked_test_eval.py` until `>= 300` hand-labelled non-AI records are collected. See [evaluation-report.md](../../docs/evaluation-report.md) and [model-card.md](../../docs/model-card.md).
@@ -143,7 +143,7 @@ pytest services/cil-safety/ml/tests/ -v --cov=services/cil-safety/ml --cov-repor
 | `ml/preprocessing/` | ✅ Done | Unicode/abbrev/UK-US normalisation + Day 4 negation/double-negation/historical/injection guards |
 | `ml/ae_coding/` & `ml/models/` | ✅ Done | Champion `CIL-AE-HYBRID-v0.4-DEMO` (`ae_hybrid_v04/`), Day 3 `v0.3`, RapidFuzz, SHA-256 JSON+NPZ |
 | `ml/lab/` (`feature/lab-grading`) | ✅ Done | Deterministic lab unit converter & CTCAE grading engine; `56` boundary cases + Creatinine `PENDING` |
-| `ml/evaluation/` | ✅ Done | `DEV_BENCHMARK_V1` (`299`), untouched `DEV_HOLDOUT_V2` (`200`), `reconciliation_eval.py`, blinded `run_locked_test_eval.py` |
+| `ml/evaluation/` | ✅ Done | `DEV_BENCHMARK_V1` (`299`), filtered-disjoint `DEV_HOLDOUT_V2` (`200`), `reconciliation_eval.py`, blinded `run_locked_test_eval.py` |
 | `ml/integration/` & local WSGI preview | ✅ Done (ML Adapter) | `CILSafetyMLService` (`ServiceEnvelope` handlers) + stdlib `wsgi_preview.py`; FastAPI/DB/RBAC/reconciliation engine/Docker await Tanmay |
 
 ---

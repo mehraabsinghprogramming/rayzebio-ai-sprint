@@ -140,8 +140,8 @@ VALIDATION_PARAPHRASES: dict[str, tuple[str, ...]] = {
     "CIL-IN-005": ("painful dermatomal vesicular shingles rash", "reactivated varicella zoster skin blisters", "herpetic zoster eruption along nerve"),
 }
 
-# Untouched Secondary Day 4 Development Holdout (200 items: 2 per all 100 classes)
-# Written independently before TRAIN improvements; never inspect/tune weights on it.
+# Secondary Day 4 Development Holdout (200 items: 2 per all 100 classes)
+# Excluded from TRAIN generation via forbidden_val_norms filtering (not independent of training pipeline).
 VALIDATION_HOLDOUT_V2_PARAPHRASES: dict[str, tuple[str, str]] = {
     "CIL-AE-001": ("platelet value fell on follow up panel", "depleted circulating platelets noted today"),
     "CIL-AE-002": ("polymorphonuclear leukocyte count dangerously depressed", "absolute granulocyte fraction dropped sharply"),
@@ -715,10 +715,12 @@ def build_ae_holdout_v2_dataset(
     dictionary: Optional[TermDictionary] = None,
 ) -> list[AEExampleRecord]:
     """
-    Construct the untouched Day 4 secondary development holdout (``DEV_HOLDOUT_V2``).
+    Construct the secondary Day 4 development holdout (``DEV_HOLDOUT_V2``).
 
-    Contains 200 clinical paraphrases (2 per all 100 classes) strictly excluded from
-    ``TRAIN``, ``TERM_DICTIONARY``, and ``DEV_BENCHMARK_V1``.
+    Contains 200 synthetic clinical paraphrases (2 per all 100 classes) filtered-disjoint
+    from ``TRAIN``, ``TERM_DICTIONARY``, and ``DEV_BENCHMARK_V1``. Note: because these
+    strings participated in ``TRAIN`` near-duplicate filtering (``forbidden_val_norms``),
+    this split is a filtered-disjoint development set rather than an independent holdout.
     """
     active_dict = dictionary or TERM_DICTIONARY
     holdout_records: list[AEExampleRecord] = []

@@ -15,7 +15,7 @@
 - **Label Space:** `100` demonstration clinical Preferred Terms across `13` SOC categories (non-MedDRA).
 - **Training Split (`TRAIN`):** `3,218` algorithmically composed dictionary variants (`seed=42`, zero custom validation paraphrases; strictly `< 0.85` RapidFuzz separation from held-out validation splits).
 - **Development Evaluation (`DEV_BENCHMARK_V1`):** `299` held-out paraphrases (`val_vs_train=0`, `val_vs_dict=0`).
-- **Untouched Holdout (`DEV_HOLDOUT_V2`):** `200` unseen paraphrases (`val_vs_train=0`, `val_vs_dict=0`, `v1_vs_v2=0`).
+- **Secondary Development Holdout (`DEV_HOLDOUT_V2`):** `200` synthetic paraphrases (`val_vs_train=0`, `val_vs_dict=0`, `v1_vs_v2=0`) used in `TRAIN` deduplication filtering (not causally independent of the training pipeline).
 - **Adversarial Safety Slice:** `36` cases testing negation, double negation, mixed grade+negation, historical/resolved text, uncertainty, ambiguity, injection, and OOD.
 - **Independent Locked Test (`TEST_LOCKED`):** **Currently `0` human annotations (`PENDING_HUMAN_ANNOTATIONS`)**. Final production clinical metrics remain unverified against human-authored real EHR text until `>= 300` human annotations are curated via [run_locked_test_eval.py](file:///Users/mehraabsingh/Desktop/CIL(TEAMB)/services/cil-safety/ml/evaluation/run_locked_test_eval.py).
 
@@ -24,7 +24,7 @@
 | Dataset Split | Top-1 Acc | Top-3 Acc | Macro F1 | Auto Cov (`t=0.90`) | Auto Precision | Top-1 ECE | Safety Pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `DEV_BENCHMARK_V1` (`n=299`) | 71.24% | 85.95% | 70.69% | 33.44% (`100/299`) | 98.00% (`2` err) | 0.0498 | 36/36 (100%) |
-| `DEV_HOLDOUT_V2` (`n=200`, untouched) | 70.00% | 83.00% | 67.67% | 23.00% (`46/200`) | 97.83% (`1` err) | 0.0682 | 36/36 (100%) |
+| `DEV_HOLDOUT_V2` (`n=200`, filtered-disjoint dev split) | 70.00% | 83.00% | 67.67% | 23.00% (`46/200`) | 97.83% (`1` err) | 0.0682 | 36/36 (100%) |
 
 - **Inference Latency (CPU):** `0.43 ms/item` batch, `2.94 ms/item` single request.
 
