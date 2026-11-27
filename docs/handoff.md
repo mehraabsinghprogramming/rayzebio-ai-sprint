@@ -586,7 +586,8 @@ The ML layer is imported directly as a local Python package (no internal HTTP ho
 ```python
 from ml.ae_coding import AECoder, AECodingRequest, AECodingResult, validate_request
 
-coder = AECoder()  # Loads CIL-AE-TFIDF-LR-v0.3-DEMO (threshold=0.95 validated on dev split)
+coder = AECoder()  # Day 4 default loads CIL-AE-HYBRID-v0.4-DEMO (threshold=0.90) from ae_hybrid_v04/
+                 # (Use backend="tfidf_logreg" for legacy v0.3 or backend="rapidfuzz" for lexical baseline)
 req = AECodingRequest(**body_dict)
 result = coder.code(req)
 response_payload = AECodingResult.wrap_in_envelope(
@@ -610,4 +611,17 @@ response_payload = AECodingResult.wrap_in_envelope(
 | **Real Predictions Fixture** | `ml-proposed-contracts/fixtures/ae_coding_real_predictions.json` | Live trained model outputs separate from Day 2 illustrative fixture |
 | **Service Backend Status** | *(Owned by Tanmay)* | No FastAPI service/backend files exist yet on remote branches; ML layer is operational standalone, while HTTP endpoint checkpoint awaits Tanmay's integration |
 
-*End of Handoff Document — Updated Day 3 (2026-11-26)*
+---
+
+## 17. Day 4 Optimization, Evaluation & Reconciliation Readiness Handoff (2026-11-27)
+
+| Component | Module / Path | Summary |
+|---|---|---|
+| **Day 4 Champion AE Coder** | `ml.ae_coding.HybridRerankerAECoder` (`CIL-AE-HYBRID-v0.4-DEMO`) | Multi-expert simplex ensemble (`char_wb`, `char_raw`, `word+char union`, generative `MultinomialNB`, TF-IDF centroids, dense `TruncatedSVD(180)`, `RapidFuzz`) + top-15 consensus reranking (`threshold=0.90`); **secondary filtered-disjoint development split `DEV_HOLDOUT_V2` (`n=200`, excluded from `TRAIN` filtering — not independent): `70.00%` Top-1, `83.00%` Top-3, `67.67%` Macro F1, `97.83%` auto-coded precision, `ECE=0.0682`**; **`36/36` safety pass** |
+| **Day 4 Frozen Model Artifact** | `services/cil-safety/ml/models/artifacts/ae_hybrid_v04/` | SHA-256-verified JSON + compressed `.npz` (`12.1 MB` weights, `allow_pickle=False`); default loaded automatically by `AECoder()` |
+| **Reconciliation Evaluation Suite** | `ml.evaluation.reconciliation_eval` & `ml-proposed-contracts/fixtures/reconciliation_scenarios.json` | Independent benchmark covering all `45` severe G3+ `lb.csv` records (`15` gaps + `30` matched, excluding `480` `PENDING` Creatinine rows) and `9` explicit edge-case scenarios |
+| **Locked Human Test Workflow** | `ml.evaluation.run_locked_test_eval` | Blinded annotation workbook generator + Cohen's kappa + strict `TEST_LOCKED` readiness gate (`status=PENDING_HUMAN_ANNOTATIONS`, exit code `2` while `0` human annotations exist) |
+| **Evaluation Report & Model Card** | `docs/evaluation-report.md` & `docs/model-card.md` | Complete candidate A–E comparison, calibration/ECE analysis, SOC breakdown, safety gate results, lab/reconciliation audit, and governance card |
+| **Service Integration Adapter** | `ml.integration.CILSafetyMLService` & `ml.integration.create_ml_preview_wsgi_app` | Zero-HTTP drop-in `ServiceEnvelope` handlers (`handle_ae_code`, `handle_ae_batch`, `handle_lab_normalise`, `handle_lab_grade`, `handle_lab_reconciliation_prepare`, `health_check`) plus stdlib WSGI local preview server (FastAPI auth/RBAC/DB/Docker remain Tanmay's pending scope) |
+
+*End of Handoff Document — Updated Day 4 (2026-11-27)*

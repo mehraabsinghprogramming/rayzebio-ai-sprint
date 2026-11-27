@@ -205,7 +205,7 @@ def run_day4_optimization_and_benchmark(
     1. Verify 0 leakage across DICTIONARY, TRAIN, DEV_BENCHMARK_V1, and DEV_HOLDOUT_V2.
     2. Train & evaluate Candidates A-E strictly on DEV_BENCHMARK_V1 for selection/thresholding.
     3. Freeze Champion (`HybridRerankerAECoder`, two-stage) to JSON+NPZ with SHA-256 + reload verification.
-    4. Run single final generalization evaluation on untouched DEV_HOLDOUT_V2.
+    4. Run read-only evaluation on secondary filtered-disjoint DEV_HOLDOUT_V2 (not causally independent, since it participated in TRAIN deduplication filtering).
     """
     train_records, val1_records, rep1 = build_ae_development_dataset(seed=seed)
     val2_records = build_ae_holdout_v2_dataset()
@@ -350,7 +350,9 @@ def run_day4_optimization_and_benchmark(
         reload_verified = True
         artifact_files = {p.name: p.stat().st_size for p in sorted(saved_dir.iterdir()) if p.is_file()}
 
-    # Final single read-only generalization check on untouched DEV_HOLDOUT_V2 using frozen thresholds
+    # Secondary filtered-disjoint development check on DEV_HOLDOUT_V2 using V1-frozen thresholds
+    # (Legacy JSON key "v2_untouched_holdout" retained for summary schema compatibility;
+    #  not causally independent because V2 participated in TRAIN deduplication filtering.)
     v2_results: dict[str, dict[str, Any]] = {}
     for key, model in candidates:
         fixed_t = (
@@ -369,7 +371,7 @@ def run_day4_optimization_and_benchmark(
         v2_results[key] = s2.to_dict()
 
     payload: dict[str, Any] = {
-        "evaluation_scope": "DAY4_DEVELOPMENT_BENCHMARK_AND_UNTOUCHED_V2_HOLDOUT (NOT TEST_LOCKED)",
+        "evaluation_scope": "DAY4_DEVELOPMENT_BENCHMARK_AND_FILTERED_DISJOINT_V2_HOLDOUT (NOT_INDEPENDENT; NOT_TEST_LOCKED)",
         "seed": seed,
         "locked_test_status": {
             "ready": locked_status.passed,

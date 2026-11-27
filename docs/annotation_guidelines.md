@@ -132,3 +132,21 @@ Data leakage silently inflates top-1 accuracy and invalidates confidence thresho
      - **Verification gate:** Confirm 100% of `TEST_LOCKED` rows satisfy `is_human_verified == True`, `is_ai_generated == False`, and `len(test_locked) >= 300` via `check_locked_test_readiness()`.
 4. **Immutable One-Time Lock:**
    - Once `check_locked_test_readiness()` passes and both Mehraab and Tanmay sign off, freeze the `TEST_LOCKED` file hash / manifest. Never re-label, drop, move `TEST_LOCKED` rows, or use `TEST_LOCKED` for iterative model tuning or threshold selection (confidence thresholds are selected strictly on `VALIDATION`); if the dataset is ever expanded, create a versioned v2 test split rather than editing v1 in place.
+
+---
+
+## 6. Day 4 Blinded Workbook & Locked-Test Evaluation CLI
+
+To guarantee unbiased curation and reproducible one-shot evaluation once qualified human annotations arrive:
+
+1. **Generate Blinded Workbook (`prepare_blinded_annotation_workbook`):**
+   - Strips all model predictions, scores, and seed hints, retaining only unlabelled clinical strings plus `secondary_annotator_id` / `secondary_gold_term_id` fields for independent dual coding.
+   - Automatically rejects any candidate verbatim within RapidFuzz similarity `>= 0.90` of `TERM_DICTIONARY`, `TRAIN`, `DEV_BENCHMARK_V1`, or `DEV_HOLDOUT_V2`.
+2. **Execute Readiness Check & Frozen Evaluation (`run_locked_test_eval.py`):**
+   ```bash
+   PYTHONPATH=services/cil-safety .venv/bin/python services/cil-safety/ml/evaluation/run_locked_test_eval.py \
+     --annotations-csv <path_to_human_verified_csv> \
+     --report-json docs/locked_test_evaluation.json
+   ```
+   - Exits cleanly with status code **`2`** (`PENDING_HUMAN_ANNOTATIONS`) whenever `TEST_LOCKED` has `< 300` human-verified (`is_human_verified=True`, `is_ai_generated=False`) non-leaking rows.
+   - Computes inter-annotator agreement (**Cohen's kappa**) over dual-coded pairs and stamps `annotations_sha256` into the locked output JSON when `check_locked_test_readiness()` passes.
