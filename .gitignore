@@ -78,3 +78,7 @@ internal_docs/
 !ml-proposed-contracts/fixtures/
 !ml-proposed-contracts/fixtures/.gitkeep
 !ml-proposed-contracts/fixtures/*
+
+# --- Service (Tanmay) ---
+!.env.example
+services/cil-safety/var/
