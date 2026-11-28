@@ -1,0 +1,42 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/health"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "contract_version": "0.1.0",
+        "database": {
+          "ok": true,
+          "row_counts": {
+            "adverse_events": 611,
+            "lab_results": 2400,
+            "review_queue": 66,
+            "subjects": 120
+          }
+        },
+        "ml": {
+          "auto_code_threshold": 0.9,
+          "backend": "hybrid",
+          "dictionary_version": "CIL-ML-v0.1-DEMO",
+          "lab_rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+          "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+          "ok": true
+        },
+        "service_version": "CIL-SVC-v0.1.0",
+        "status": "ok"
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 1.755,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "085aa7f1-bd73-47c7-9fd2-be5b6d7b465b"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

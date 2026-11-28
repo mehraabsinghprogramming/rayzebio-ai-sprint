@@ -1,0 +1,100 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-safety_physician"
+    },
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/summary/ae-by-grade?page_size=5"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "filters": {
+          "arm": null,
+          "site": null,
+          "term": null
+        },
+        "grade_source": "investigator-reported AETOXGR",
+        "items": [
+          {
+            "grade_1": 23,
+            "grade_2": 25,
+            "grade_3": 15,
+            "grade_4": 3,
+            "preferred_term": "Pending coding review",
+            "soc": null,
+            "subjects_with_ae": 53,
+            "term_id": null,
+            "total": 66
+          },
+          {
+            "grade_1": 24,
+            "grade_2": 13,
+            "grade_3": 9,
+            "grade_4": 1,
+            "preferred_term": "Dysgeusia",
+            "soc": "Nervous System Disorders",
+            "subjects_with_ae": 36,
+            "term_id": "CIL-NS-005",
+            "total": 47
+          },
+          {
+            "grade_1": 7,
+            "grade_2": 12,
+            "grade_3": 3,
+            "grade_4": 18,
+            "preferred_term": "Thrombocytopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "subjects_with_ae": 34,
+            "term_id": "CIL-AE-001",
+            "total": 40
+          },
+          {
+            "grade_1": 13,
+            "grade_2": 16,
+            "grade_3": 7,
+            "grade_4": 2,
+            "preferred_term": "Diarrhoea",
+            "soc": "Gastrointestinal Disorders",
+            "subjects_with_ae": 34,
+            "term_id": "CIL-GI-004",
+            "total": 38
+          },
+          {
+            "grade_1": 17,
+            "grade_2": 14,
+            "grade_3": 6,
+            "grade_4": 1,
+            "preferred_term": "Lymphopenia",
+            "soc": "Blood and Lymphatic System Disorders",
+            "subjects_with_ae": 31,
+            "term_id": "CIL-AE-003",
+            "total": 38
+          }
+        ],
+        "page": 1,
+        "page_size": 5,
+        "total": 18,
+        "total_pages": 4,
+        "totals": {
+          "grade_1": 238,
+          "grade_2": 211,
+          "grade_3": 111,
+          "grade_4": 51,
+          "total": 611
+        },
+        "view": "full"
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 3.049,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-safety_physician"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

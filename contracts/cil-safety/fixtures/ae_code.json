@@ -1,0 +1,175 @@
+{
+  "request": {
+    "body": {
+      "items": [
+        {
+          "ae_seq": "FX-1",
+          "usubjid": "RZ-SIM-001-SITE01-0001",
+          "verbatim": "thrombocytopaenia"
+        },
+        {
+          "ae_seq": "FX-2",
+          "usubjid": "RZ-SIM-001-SITE01-0001",
+          "verbatim": "low plts"
+        },
+        {
+          "ae_seq": "FX-3",
+          "usubjid": "RZ-SIM-001-SITE01-0001",
+          "verbatim": "N/V"
+        }
+      ]
+    },
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-safety_physician"
+    },
+    "method": "POST",
+    "path": "/api/v1/ai/cil-safety/ae/code"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "count": 3,
+        "results": [
+          {
+            "ae_seq": "FX-1",
+            "disclaimer": "TRAINED HYBRID ENSEMBLE & RERANKER (CHAR+WORD TF-IDF + NB + SVD + RAPIDFUZZ) — For RZ-SIM-001 demonstration study on non-official CIL dictionary only.",
+            "is_ambiguous": false,
+            "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+            "persisted": true,
+            "persistence_note": null,
+            "processed_at": "2026-11-28T04:48:28.929625+00:00",
+            "review_queue_id": null,
+            "review_reason": null,
+            "review_status": "AUTO_CODED",
+            "top_1_confidence": 0.996,
+            "top_1_term_id": "CIL-AE-001",
+            "top_candidates": [
+              {
+                "confidence": 0.996,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Thrombocytopenia",
+                "score": 0.7481,
+                "soc": "Blood and Lymphatic System Disorders",
+                "term_id": "CIL-AE-001"
+              },
+              {
+                "confidence": 0.0008,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Pancytopenia",
+                "score": 0.4116,
+                "soc": "Blood and Lymphatic System Disorders",
+                "term_id": "CIL-AE-007"
+              },
+              {
+                "confidence": 0.0002,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Thromboembolism",
+                "score": 0.3939,
+                "soc": "Blood and Lymphatic System Disorders",
+                "term_id": "CIL-AE-008"
+              }
+            ],
+            "usubjid": "RZ-SIM-001-SITE01-0001",
+            "verbatim": "thrombocytopaenia",
+            "verbatim_normalized": "thrombocytopaenia"
+          },
+          {
+            "ae_seq": "FX-2",
+            "disclaimer": "TRAINED HYBRID ENSEMBLE & RERANKER (CHAR+WORD TF-IDF + NB + SVD + RAPIDFUZZ) — For RZ-SIM-001 demonstration study on non-official CIL dictionary only.",
+            "is_ambiguous": false,
+            "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+            "persisted": true,
+            "persistence_note": null,
+            "processed_at": "2026-11-28T04:48:28.929642+00:00",
+            "review_queue_id": null,
+            "review_reason": "[INFO_ABBREV_EXPANDED] plts->platelets",
+            "review_status": "AUTO_CODED",
+            "top_1_confidence": 0.9986,
+            "top_1_term_id": "CIL-AE-001",
+            "top_candidates": [
+              {
+                "confidence": 0.9986,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Thrombocytopenia",
+                "score": 0.8379,
+                "soc": "Blood and Lymphatic System Disorders",
+                "term_id": "CIL-AE-001"
+              },
+              {
+                "confidence": 0.0001,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Hypokalaemia",
+                "score": 0.3737,
+                "soc": "Investigations",
+                "term_id": "CIL-LB-004"
+              },
+              {
+                "confidence": 0.0,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Deep Vein Thrombosis",
+                "score": 0.2645,
+                "soc": "Vascular Disorders",
+                "term_id": "CIL-VA-003"
+              }
+            ],
+            "usubjid": "RZ-SIM-001-SITE01-0001",
+            "verbatim": "low plts",
+            "verbatim_normalized": "low plts"
+          },
+          {
+            "ae_seq": "FX-3",
+            "disclaimer": "TRAINED HYBRID ENSEMBLE & RERANKER (CHAR+WORD TF-IDF + NB + SVD + RAPIDFUZZ) — For RZ-SIM-001 demonstration study on non-official CIL dictionary only.",
+            "is_ambiguous": true,
+            "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+            "persisted": true,
+            "persistence_note": null,
+            "processed_at": "2026-11-28T04:48:28.929651+00:00",
+            "review_queue_id": 67,
+            "review_reason": "[AMBIGUOUS_EXPRESSION] Verbatim 'N/V' triggered ambiguity review (ambiguous_term:n/v; dictionary_ambiguous_flag:CIL-GI-003; compound_separator:n/v). Clinical coder confirmation required (clarifications.md Q4).",
+            "review_status": "AMBIGUOUS",
+            "top_1_confidence": 0.0,
+            "top_1_term_id": null,
+            "top_candidates": [
+              {
+                "confidence": 0.8406,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Vomiting",
+                "score": 1.0,
+                "soc": "Gastrointestinal Disorders",
+                "term_id": "CIL-GI-002"
+              },
+              {
+                "confidence": 0.8399,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Nausea",
+                "score": 1.0,
+                "soc": "Gastrointestinal Disorders",
+                "term_id": "CIL-GI-001"
+              },
+              {
+                "confidence": 0.1477,
+                "match_method": "hybrid_reranker",
+                "preferred_term": "Polycythaemia",
+                "score": 0.3707,
+                "soc": "Blood and Lymphatic System Disorders",
+                "term_id": "CIL-AE-009"
+              }
+            ],
+            "usubjid": "RZ-SIM-001-SITE01-0001",
+            "verbatim": "N/V",
+            "verbatim_normalized": "n/v"
+          }
+        ]
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 39.225,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-safety_physician"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

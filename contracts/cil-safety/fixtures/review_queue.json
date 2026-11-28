@@ -1,0 +1,135 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-data_manager"
+    },
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/review-queue?page_size=2"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "items": [
+          {
+            "ae_seq": "3",
+            "created_at": "2026-11-28T04:48:28+00:00",
+            "final_code": {
+              "preferred_term": null,
+              "soc": null,
+              "status": "PENDING_REVIEW",
+              "term_id": null
+            },
+            "id": 1,
+            "investigator_grade": 1,
+            "model": {
+              "candidates": [
+                {
+                  "confidence": 0.7342,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Elevated Creatinine",
+                  "score": 0.6108,
+                  "soc": "Renal and Urinary Disorders",
+                  "term_id": "CIL-RE-001"
+                },
+                {
+                  "confidence": 0.1741,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Acute Kidney Injury",
+                  "score": 0.6311,
+                  "soc": "Renal and Urinary Disorders",
+                  "term_id": "CIL-RE-002"
+                },
+                {
+                  "confidence": 0.0572,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Chronic Kidney Disease",
+                  "score": 0.611,
+                  "soc": "Renal and Urinary Disorders",
+                  "term_id": "CIL-RE-006"
+                }
+              ],
+              "is_ambiguous": false,
+              "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+              "review_reason": "[BELOW_CONFIDENCE_THRESHOLD] Top-1 confidence (0.734) is below threshold (0.90); manual coder confirmation required.",
+              "review_status": "REVIEW_REQUIRED",
+              "top_1_confidence": 0.7342,
+              "top_1_term_id": "CIL-RE-001"
+            },
+            "queue_reason": "REVIEW_REQUIRED",
+            "resolved_at": null,
+            "resolved_by": null,
+            "status": "OPEN",
+            "usubjid": "RZ-SIM-001-SITE01-0001",
+            "verbatim": "renal impairment"
+          },
+          {
+            "ae_seq": "15",
+            "created_at": "2026-11-28T04:48:28+00:00",
+            "final_code": {
+              "preferred_term": null,
+              "soc": null,
+              "status": "PENDING_REVIEW",
+              "term_id": null
+            },
+            "id": 2,
+            "investigator_grade": 4,
+            "model": {
+              "candidates": [
+                {
+                  "confidence": 0.7213,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Anaemia",
+                  "score": 0.522,
+                  "soc": "Blood and Lymphatic System Disorders",
+                  "term_id": "CIL-AE-004"
+                },
+                {
+                  "confidence": 0.1862,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Aplastic Anaemia",
+                  "score": 0.3986,
+                  "soc": "Blood and Lymphatic System Disorders",
+                  "term_id": "CIL-AE-012"
+                },
+                {
+                  "confidence": 0.0016,
+                  "match_method": "hybrid_reranker",
+                  "preferred_term": "Oedema",
+                  "score": 0.2454,
+                  "soc": "General Disorders and Administration Site Conditions",
+                  "term_id": "CIL-GE-003"
+                }
+              ],
+              "is_ambiguous": false,
+              "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+              "review_reason": "[BELOW_CONFIDENCE_THRESHOLD] Top-1 confidence (0.721) is below threshold (0.90); manual coder confirmation required.",
+              "review_status": "REVIEW_REQUIRED",
+              "top_1_confidence": 0.7213,
+              "top_1_term_id": "CIL-AE-004"
+            },
+            "queue_reason": "REVIEW_REQUIRED",
+            "resolved_at": null,
+            "resolved_by": null,
+            "status": "OPEN",
+            "usubjid": "RZ-SIM-001-SITE04-0002",
+            "verbatim": "anemiaa"
+          }
+        ],
+        "page": 1,
+        "page_size": 2,
+        "total": 67,
+        "total_pages": 34
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 1.721,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-data_manager"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

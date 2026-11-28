@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+    },
+    "term_id": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Term Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "term_id",
+    "reason"
+  ],
+  "title": "OverrideRequest",
+  "type": "object"
+}
