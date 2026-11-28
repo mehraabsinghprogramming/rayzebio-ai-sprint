@@ -625,3 +625,46 @@ response_payload = AECodingResult.wrap_in_envelope(
 | **Service Integration Adapter** | `ml.integration.CILSafetyMLService` & `ml.integration.create_ml_preview_wsgi_app` | Zero-HTTP drop-in `ServiceEnvelope` handlers (`handle_ae_code`, `handle_ae_batch`, `handle_lab_normalise`, `handle_lab_grade`, `handle_lab_reconciliation_prepare`, `health_check`) plus stdlib WSGI local preview server (FastAPI auth/RBAC/DB/Docker remain Tanmay's pending scope) |
 
 *End of Handoff Document — Updated Day 4 (2026-11-27)*
+
+---
+
+## 18. Service Layer Handoff — Tanmay (Service Owner), 2026-11-28
+
+**Owner / branch:** Tanmay Kataria · `feature/cil-service` · base `13fe253` (main after PR #9)
+
+**Timeline note (honest status):** Service work started on Sat 28 Nov, after the Wed 25 Nov
+contract freeze and the Thu/Fri checkpoints had passed. Everything below was written and
+verified on 28 Nov; nothing is backdated. Recovery plan: get this branch reviewed by Mehraab
+and merged before Mon 30 Nov 11:00 code freeze; get written lead approval for the proposed
+contract items listed in `contracts/cil-safety/README.md`.
+
+| Area | Path | Status |
+|---|---|---|
+| FastAPI app, envelope, X-Request-ID, JSON logs | `services/cil-safety/app/` | Done |
+| All 5 business endpoints + health | `app/api/routes_core.py`, `routes_clinical.py` | Done |
+| Review queue + physician confirm/override (proposed paths) | `app/api/routes_review.py`, `app/review/` | Done |
+| Reconciliation engine (±7 d, partial dates, ongoing AEs) | `app/reconciliation/` | Done |
+| JWT + RBAC (draft matrix) | `app/security/` | Done |
+| Append-only audit (DB triggers) | `app/audit/`, `app/database/schema.py` | Done |
+| SQLite persistence + CSV loader | `app/database/` | Done |
+| Contracts: OpenAPI, JSON schemas, real fixtures, permission matrix | `contracts/cil-safety/` | Proposed, needs approval |
+| Dockerfile + root Compose | `services/cil-safety/Dockerfile`, `docker-compose.yml` | Done |
+| Runbook / design notes | `services/cil-safety/README.md`, `docs/service-notes.md` | Done |
+
+**Interface used from ML (unchanged):** `ml.integration.CILSafetyMLService` (`handle_ae_batch`,
+`handle_lab_grade`, `health_check`), `ml.lab.prepare_lab_reconciliation_outputs`,
+`ml.terminology.TERM_DICTIONARY`. No files under `services/cil-safety/ml/` were modified.
+Shared files touched: `pyproject.toml` (added `services/cil-safety/tests` to `testpaths`),
+`.gitignore` (track `.env.example`, ignore `services/cil-safety/var/`), `docker-compose.yml`.
+
+**Commands run / actual results (Python 3.11.18, macOS arm64):**
+- `pytest services/cil-safety/tests -q` → 124 passed. Full repo `pytest -q` (ML + service) → 224 passed, 0 failed.
+- `docker compose up --build cil-safety` → container healthy; `scripts/demo.sh` ran end to end against it; container logs contained no subject IDs or verbatims.
+- Reconciliation vs planted gaps (seed 42, Mehraab's scorer, strict mode): precision 1.000,
+  recall 1.000 (15 TP / 0 FP / 0 FN / 30 TN). Shared scenarios: 9/9.
+
+**Pending decisions:** review/audit paths; `/health` auth; proposed matrix entries; SQLite;
+creatinine handling (Q1); Compose ports/service names with Teams A/C.
+
+**Next task / owner:** Mehraab reviews `feature/cil-service` (Tanmay); both rehearse the demo
+with `services/cil-safety/scripts/demo.sh` (shared); Tanmay requests lead approval of contract items.
