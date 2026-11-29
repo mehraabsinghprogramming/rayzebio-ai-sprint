@@ -117,11 +117,10 @@ def decide(
         new_value={"final_term_id": term_id, "final_status": decision},
         reason=reason,
     )
-    before = {r[0]: r[1] for r in conn.execute(
-        "SELECT lbseq, status FROM reconciliation_results WHERE usubjid=?", (row["usubjid"],))}
-    refresh_derived(conn, ml, window_days)
-    after = {r[0]: r[1] for r in conn.execute(
-        "SELECT lbseq, status FROM reconciliation_results WHERE usubjid=?", (row["usubjid"],))}
-    changed = [{"lb_seq": k, "from": before.get(k), "to": v} for k, v in after.items() if before.get(k) != v]
+    refreshed = refresh_derived(conn, ml, window_days, audit_ctx={
+        "request_id": request_id, "actor": principal.user_id, "actor_role": principal.role.value,
+        "reason": f"Recomputed after review item {item_id} {decision.lower()}"})
+    changed = [{"lb_seq": c["lb_seq"], "from": c["from"], "to": c["to"]}
+               for c in refreshed["changes"] if c["usubjid"] == row["usubjid"]]
 
     return {"item": item_to_dict(get_item(conn, item_id), ml), "reconciliation_changes": changed}

@@ -78,7 +78,9 @@ def code_aes(
         out.append({**res, "persisted": persisted, "review_queue_id": queued["id"] if queued else None,
                     "persistence_note": None if persisted else
                     "Existing physician decision kept; model output returned but not stored."})
-    refresh_derived(conn, ml, request.app.state.settings.reconciliation_window_days)
+    refresh_derived(conn, ml, request.app.state.settings.reconciliation_window_days, audit_ctx={
+        "request_id": rid, "actor": principal.user_id, "actor_role": principal.role.value,
+        "reason": "Recomputed after AE coding request"})
     return ok(request, {"count": len(out), "results": out}, model_version=ml.model_version)
 
 

@@ -199,10 +199,37 @@ def _lab_inputs(conn: sqlite3.Connection) -> list[engine.LabInput]:
     ]
 
 
-def refresh_derived(conn: sqlite3.Connection, ml: MLGateway, window_days: int = 7) -> dict[str, Any]:
-    """Recompute reconciliation and data-quality flags from current persisted state."""
+def refresh_derived(
+    conn: sqlite3.Connection,
+    ml: MLGateway,
+    window_days: int = 7,
+    audit_ctx: Optional[dict[str, str]] = None,
+) -> dict[str, Any]:
+    """Recompute reconciliation and data-quality flags from current persisted state.
+
+    When `audit_ctx` (request_id, actor, actor_role, reason) is given, every lab whose
+    reconciliation status changed gets an append-only audit entry (old -> new status).
+    """
+    from app.audit import log as audit  # local import avoids a cycle at module load
+
     now = utcnow()
+    before = {r[0]: r[1] for r in conn.execute("SELECT lbseq, status FROM reconciliation_results")}
     results = engine.reconcile(_lab_inputs(conn), _ae_inputs(conn), window_days)
+    # Empty `before` means first load (audited once as DATA_LOADED), not a change.
+    changes = [
+        {"lb_seq": r.lb_seq, "usubjid": r.usubjid, "from": before.get(r.lb_seq), "to": r.status}
+        for r in results
+        if before and r.status != engine.NOT_ELIGIBLE and before.get(r.lb_seq) != r.status
+    ]
+    if audit_ctx:
+        for ch in changes:
+            audit.record(
+                conn, request_id=audit_ctx["request_id"], actor=audit_ctx["actor"],
+                actor_role=audit_ctx["actor_role"], action="RECONCILIATION_STATUS_CHANGED",
+                entity_type="reconciliation_result", entity_id=ch["lb_seq"],
+                old_value={"status": ch["from"]}, new_value={"status": ch["to"]},
+                reason=audit_ctx.get("reason"),
+            )
     conn.execute("DELETE FROM reconciliation_results")
     conn.executemany(
         "INSERT INTO reconciliation_results VALUES (?,?,?,?,?,?,?,?,?)",
@@ -214,7 +241,7 @@ def refresh_derived(conn: sqlite3.Connection, ml: MLGateway, window_days: int = 
     counts: dict[str, int] = {}
     for r in results:
         counts[r.status] = counts.get(r.status, 0) + 1
-    return {"reconciliation": counts, "flags": n_flags}
+    return {"reconciliation": counts, "flags": n_flags, "changes": changes}
 
 
 _RECON_FLAG = {
