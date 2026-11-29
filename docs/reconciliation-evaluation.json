@@ -1,0 +1,117 @@
+{
+  "generated_at_utc": "2026-11-29T18:45:17+00:00",
+  "seed": 42,
+  "ae_model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+  "lab_rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+  "window_days": 7,
+  "gold_summary": {
+    "total_lb_rows": 2400,
+    "eligible_severe_rows": 45,
+    "gold_gaps": 15,
+    "gold_matched_abnormals": 30,
+    "pending_excluded_rows": 480,
+    "all_planted_gaps_in_eligible": true
+  },
+  "status_counts": {
+    "EXCLUDED_PENDING_CLARIFICATION": 480,
+    "UNRECONCILED_GAP": 15,
+    "MATCHED": 27,
+    "PENDING_AE_CONFIRMATION": 3
+  },
+  "scores": {
+    "strict": {
+      "total_lb_rows_checked": 2400,
+      "eligible_severe_rows_evaluated": 45,
+      "pending_or_unresolved_excluded": 480,
+      "gold_gap_count": 15,
+      "gold_matched_count": 30,
+      "predicted_gap_count": 15,
+      "true_positives": 15,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "true_negatives": 30,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "full_denominator_verified": true,
+      "errors": []
+    },
+    "flagged_for_review": {
+      "total_lb_rows_checked": 2400,
+      "eligible_severe_rows_evaluated": 45,
+      "pending_or_unresolved_excluded": 480,
+      "gold_gap_count": 15,
+      "gold_matched_count": 30,
+      "predicted_gap_count": 18,
+      "true_positives": 15,
+      "false_positives": 3,
+      "false_negatives": 0,
+      "true_negatives": 27,
+      "precision": 0.8333,
+      "recall": 1.0,
+      "f1_score": 0.9091,
+      "full_denominator_verified": true,
+      "errors": []
+    }
+  },
+  "scenarios": {
+    "passed": 9,
+    "total": 9,
+    "results": [
+      {
+        "scenario_id": "REC-01-EXACT-7D-BOUNDARY-MATCH",
+        "expected": "MATCHED",
+        "actual": "MATCHED",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-02-OUTSIDE-8D-WINDOW-MISS",
+        "expected": "UNRECONCILED_GAP",
+        "actual": "UNRECONCILED_GAP",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-03-WRONG-TERM-MISMATCH",
+        "expected": "UNRECONCILED_GAP",
+        "actual": "UNRECONCILED_GAP",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-04-WRONG-USUBJID-NO-CROSS-MATCH",
+        "expected": "UNRECONCILED_GAP",
+        "actual": "UNRECONCILED_GAP",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-05-MULTIPLE-ABNORMALS-SINGLE-AE",
+        "expected": "MATCHED",
+        "actual": "MATCHED",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-06-ONGOING-AE-BEFORE-LAB-NULL-END",
+        "expected": "MATCHED",
+        "actual": "MATCHED",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-07-PARTIAL-DATE-YYYY-MM",
+        "expected": "INDETERMINATE_PARTIAL_DATE",
+        "actual": "INDETERMINATE_PARTIAL_DATE",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-08-AMBIGUOUS-UNCODED-AE",
+        "expected": "PENDING_AE_CONFIRMATION",
+        "actual": "PENDING_AE_CONFIRMATION",
+        "passed": true
+      },
+      {
+        "scenario_id": "REC-09-CREATININE-PENDING-EXCLUDED",
+        "expected": "EXCLUDED_PENDING_CLARIFICATION",
+        "actual": "EXCLUDED_PENDING_CLARIFICATION",
+        "passed": true
+      }
+    ]
+  }
+}

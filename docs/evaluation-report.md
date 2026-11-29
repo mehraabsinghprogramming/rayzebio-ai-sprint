@@ -134,5 +134,34 @@ Metrics below are verified deterministically from [day4_ae_benchmark_summary.jso
 ## 8. Open Dependencies & Remaining Gaps
 
 1. **`TEST_LOCKED` Final Human Evaluation (`>= 300` rows):** Blocked pending collection of qualified human clinical annotations via [run_locked_test_eval.py](file:///Users/mehraabsingh/Desktop/CIL(TEAMB)/services/cil-safety/ml/evaluation/run_locked_test_eval.py).
-2. **Tanmay's Backend Service Components (Pending External Delivery):** FastAPI service endpoints, persistence/PostgreSQL, RBAC/JWT authentication, immutable audit logging, full reconciliation matching engine (`±7d` + ongoing AE alignment), clinical timeline API, and Docker integration (`docker-compose.yml` remains a commented stub as of 27 Nov 2026).
+2. ~~Tanmay's Backend Service Components (Pending External Delivery)~~ — **Delivered** (PR #10 merged 30 Nov; follow-up in `feature/cil-service-final`): FastAPI service, SQLite persistence, JWT/RBAC, append-only audit, reconciliation engine, timeline/summary/flags APIs, Docker Compose. Reconciliation results are in §9 below.
 3. **Open Clinical Specification Clarifications ([clarifications.md](file:///Users/mehraabsingh/Desktop/CIL(TEAMB)/docs/clarifications.md)):** Creatinine ULN-fold CTCAE thresholds (`Q1`), formal AE/Lab temporal matching exceptions (`Q2`), MedDRA licensing (`Q3`), compound verbatim splitting (`Q4`), and Haemoglobin Grade 4 clinical criteria remain unresolved pending sponsor sign-off.
+
+---
+
+## 9. Reconciliation Engine Evaluation (Service Owner — Tanmay, 2026-11-30)
+
+**What is evaluated:** the production reconciliation engine (`services/cil-safety/app/reconciliation/engine.py`) running through the real service load path (CSV → ML coding/grading → SQLite → engine), scored with the ML Owner's independent scorer (`ml.evaluation.reconciliation_eval.score_reconciliation_predictions`) over the **full denominator of all severe (grade ≥ 3, non-PENDING) labs**, not only the planted positives.
+
+**Reproduce:** `cd services/cil-safety && ../../.venv/bin/python scripts/evaluate_reconciliation.py --seed 42` → writes [`reconciliation-evaluation.json`](reconciliation-evaluation.json) (exit 1 if recall < 1.0 or a scenario fails). Model `CIL-AE-HYBRID-v0.4-DEMO`, rules `CIL-CTCAE-SPRINT-v0.3-DEMO`, window ±7 days.
+
+**Dataset:** `lb.csv` 2,400 rows → 45 eligible severe labs (15 planted gaps, 30 with a matching AE); 480 creatinine rows excluded as `PENDING` (no thresholds, Q1); 611 AEs coded by the model (545 auto-coded, 66 routed to review).
+
+| Scoring mode | Predicted gap = | TP | FP | FN | TN | Precision | Recall | F1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Strict | `UNRECONCILED_GAP` only | 15 | 0 | 0 | 30 | **1.000** | **1.000** | 1.000 |
+| Flagged for review | any status sent to a human (`UNRECONCILED_GAP`, `PENDING_AE_CONFIRMATION`, `INDETERMINATE_PARTIAL_DATE`) | 15 | 3 | 0 | 27 | 0.833 | **1.000** | 0.909 |
+
+Shared edge-case scenarios (`ml-proposed-contracts/fixtures/reconciliation_scenarios.json`): **9/9 pass**.
+
+**Real failure / friction examples** (the 3 "flagged for review" false positives, seed 42):
+
+| Lab | Grade | Expected AE term | Nearby AE verbatim | Model result | Why it was flagged |
+|---|---|---|---|---|---|
+| LB 417, neutrophils, 2024-09-18 | 4 | CIL-AE-002 Neutropenia | "neutropenic" (start 2024-09-14) | top-1 correct, confidence 0.644 → `REVIEW_REQUIRED` | Correct term, but below the 0.90 auto-code threshold, so the engine waits for physician confirmation instead of assuming a match. |
+| LB 519, haemoglobin, 2024-05-16 | 3 | CIL-AE-004 Anaemia | "anemiaa" (start 2024-05-21) | top-1 correct, confidence 0.721 → `REVIEW_REQUIRED` | Misspelling lowers confidence; same as above. |
+| LB 554, haemoglobin, 2024-05-16 | 3 | CIL-AE-004 Anaemia | "anemiaa" (start 2024-05-16) | top-1 correct, confidence 0.721 → `REVIEW_REQUIRED` | Same verbatim pattern at another subject. |
+
+All three resolve to `MATCHED` once a physician confirms the code (covered by `tests/test_review_workflow.py::test_confirming_pending_code_resolves_reconciliation`, which also checks the change is audited). This is the intended safety trade-off: an unconfirmed code can never silently close a potential gap.
+
+**Limitations of this evaluation:** the planted gaps come from the same generator as the data, so this measures correctness against the synthetic design, not real-world performance. No partial-date gaps were planted, so `INDETERMINATE_PARTIAL_DATE` is exercised only by scenario `REC-07` and unit tests.
