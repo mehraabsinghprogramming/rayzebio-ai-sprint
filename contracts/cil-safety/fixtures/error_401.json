@@ -14,9 +14,9 @@
         "message": "Missing bearer token."
       },
       "meta": {
-        "latency_ms": 0.467,
+        "latency_ms": 0.534,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
-        "request_id": "8a804a8c-4f51-4f5f-9379-bba1b9789579"
+        "request_id": "ba027243-0127-400b-9b71-c7a51d2d956c"
       },
       "success": false
     },

@@ -89,7 +89,7 @@
       },
       "error": null,
       "meta": {
-        "latency_ms": 3.049,
+        "latency_ms": 3.166,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
         "request_id": "fixture-safety_physician"
       },

@@ -5,7 +5,8 @@ from __future__ import annotations
 import sqlite3
 from typing import Iterator
 
-from fastapi import Depends, Request
+from fastapi import Depends, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.api.envelope import ApiError
 from app.config import Settings
@@ -35,7 +36,20 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def get_principal(request: Request, settings: Settings = Depends(get_settings)) -> Principal:
+# Declares the bearer scheme in OpenAPI so Swagger UI shows the "Authorize" button.
+# auto_error=False: our own decode_token produces the enveloped 401 responses.
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    scheme_name="BearerJWT",
+    description="HS256 JWT with claims sub, role, exp. Mint one with scripts/make_dev_token.py.",
+)
+
+
+def get_principal(
+    request: Request,
+    settings: Settings = Depends(get_settings),
+    _credentials: HTTPAuthorizationCredentials | None = Security(bearer_scheme),
+) -> Principal:
     principal = decode_token(request.headers.get("authorization"), settings)
     request.state.role = principal.role.value  # role (not user id) appears in access logs
     return principal

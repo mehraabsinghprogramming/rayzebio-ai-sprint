@@ -98,7 +98,7 @@
       },
       "error": null,
       "meta": {
-        "latency_ms": 1.767,
+        "latency_ms": 1.69,
         "model_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
         "request_id": "fixture-safety_physician"
       },

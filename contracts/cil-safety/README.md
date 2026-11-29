@@ -1,4 +1,4 @@
-# CIL Safety API contract — v0.1.0 (PROPOSED)
+# CIL Safety API contract — v0.1.1 (PROPOSED)
 
 > **Status: PROPOSED, pending written approval from the platform lead and Team A
 > (shared contracts owner).** Committed after the 25 Nov freeze target; any change
@@ -32,3 +32,10 @@ coding/default endpoints and the lab rule version for `/labs/grade`.
 3. Proposed matrix entries (`*` in `permission-matrix.md`).
 4. Error codes beyond 401/403/422.
 5. Reconciliation status vocabulary (see `docs/service-notes.md`).
+
+## Changelog
+
+| Version | Date | Change | Breaking? |
+|---|---|---|---|
+| 0.1.0 | 2026-11-28 | Initial proposed contract (5 endpoints + health, review queue, audit log). | – |
+| 0.1.1 | 2026-11-30 | OpenAPI now declares the `BearerJWT` HTTP bearer scheme on every protected route (Swagger "Authorize"). New audit action `RECONCILIATION_STATUS_CHANGED`. No path, field or status-code changes. | No |

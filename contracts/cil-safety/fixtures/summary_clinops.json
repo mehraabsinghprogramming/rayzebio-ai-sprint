@@ -70,7 +70,7 @@
       },
       "error": null,
       "meta": {
-        "latency_ms": 2.271,
+        "latency_ms": 2.317,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
         "request_id": "fixture-clinops"
       },

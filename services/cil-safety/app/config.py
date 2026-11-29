@@ -14,8 +14,8 @@ SERVICE_ROOT = Path(__file__).resolve().parents[1]  # services/cil-safety
 REPO_ROOT = SERVICE_ROOT.parents[1]
 
 API_PREFIX = "/api/v1/ai/cil-safety"
-SERVICE_VERSION = "CIL-SVC-v0.1.0"
-CONTRACT_VERSION = "0.1.0"
+SERVICE_VERSION = "CIL-SVC-v0.1.1"
+CONTRACT_VERSION = "0.1.1"
 
 DEV_JWT_SECRET = "dev-only-cil-safety-secret-change-me-0123456789"
 

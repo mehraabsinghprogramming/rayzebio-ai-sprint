@@ -17,7 +17,7 @@
         "message": "Role CLINOPS is not permitted to perform this action."
       },
       "meta": {
-        "latency_ms": 0.565,
+        "latency_ms": 0.534,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
         "request_id": "fixture-clinops"
       },

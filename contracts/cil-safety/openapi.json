@@ -239,12 +239,19 @@
         "title": "ValidationError",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "BearerJWT": {
+        "description": "HS256 JWT with claims sub, role, exp. Mint one with scripts/make_dev_token.py.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
     "description": "Team B decision-support prototype for a FICTIONAL radiopharmaceutical study (RZ-SIM-001). Not a clinical diagnosis tool or medical device. All data is synthetic.",
     "title": "CIL Clinical Safety Intelligence API",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -281,6 +288,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Batch-code AE verbatims (top-3 candidates, confidence, review status)"
       }
     },
@@ -395,6 +407,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Append-only audit trail (read-only)"
       }
     },
@@ -526,6 +543,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Paginated data-quality flags (incl. potential missing AEs)"
       }
     },
@@ -578,6 +600,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Batch-normalise and CTCAE-grade lab records (stateless)"
       }
     },
@@ -695,6 +722,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "List AE codes awaiting (or past) physician review"
       }
     },
@@ -732,6 +764,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "One review queue item with model candidates"
       }
     },
@@ -779,6 +816,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Physician confirms the model's top-1 term"
       }
     },
@@ -826,6 +868,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Physician overrides with a different term + reason"
       }
     },
@@ -863,6 +910,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "Subject safety timeline (doses, AEs, lab grades)"
       }
     },
@@ -983,6 +1035,11 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "BearerJWT": []
+          }
+        ],
         "summary": "AE counts by preferred term and grade (filters: arm, site, term)"
       }
     }
