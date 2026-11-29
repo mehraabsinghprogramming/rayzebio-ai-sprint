@@ -16,10 +16,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import routes_clinical, routes_core, routes_review
 from app.api.envelope import ApiError, fail
-from app.audit import log as audit
 from app.config import API_PREFIX, CONTRACT_VERSION, Settings, load_settings
-from app.database.connection import init_db, transaction
-from app.database.loader import is_loaded, load_study
+from app.database.bootstrap import bootstrap
+from app.database.connection import init_db
 from app.logging_config import configure_logging
 from app.middleware.request_context import RequestContextMiddleware
 from app.ml_gateway import MLGateway
@@ -44,16 +43,11 @@ def create_app(settings: Optional[Settings] = None, ml: Optional[MLGateway] = No
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         configure_logging(settings.log_level)
-        init_db(settings.database_path)
         app.state.ml = ml or MLGateway()
         if settings.load_data_on_startup:
-            with transaction(settings.database_path) as conn:
-                if not is_loaded(conn):
-                    summary = load_study(conn, app.state.ml, settings.data_dir, settings.fixtures_dir,
-                                         settings.reconciliation_window_days)
-                    audit.record(conn, request_id="startup", actor="system", actor_role="SYSTEM",
-                                 action="DATA_LOADED", entity_type="study", entity_id="RZ-SIM-001",
-                                 new_value=summary)
+            bootstrap(settings, app.state.ml)
+        else:
+            init_db(settings.database_path)
         logger.info("service started", extra={"event": "startup"})
         yield
 
