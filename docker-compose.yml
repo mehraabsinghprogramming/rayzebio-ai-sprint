@@ -1,17 +1,46 @@
-# docker-compose.yml — PROVISIONAL SCAFFOLDING STUB (OWNED BY TANMAY)
+# docker-compose.yml — shared root Compose (owned by Team B until Team D joins).
 #
-# Ownership boundary:
-# - Tanmay (Service Owner) independently owns Dockerfiles, FastAPI service
-#   containers, database services, and shared Docker Compose integration.
-# - This placeholder is intentionally commented out and non-prescriptive so it
-#   does not restrict or conflict with Tanmay's service architecture.
+# Team B service: cil-safety (FastAPI + in-process ML).
+# Teams A and C: add your services below as separate entries; do not edit cil-safety's
+# block without telling Team B. Ports, service names and env vars are PROPOSED and
+# pending confirmation with the platform lead.
+#
+#   docker compose up --build cil-safety
+#   open http://localhost:8001/docs
 
-services: {}
-  # Example provisional service integration layout (for Tanmay's coordination):
-  # cil-safety-api:
-  #   build: ./services/cil-safety
-  #   volumes:
-  #     - ./data:/app/data
+services:
+  cil-safety:
+    build:
+      context: .
+      dockerfile: services/cil-safety/Dockerfile
+    image: rayzebio/cil-safety:0.1.0
+    container_name: cil-safety
+    ports:
+      - "${CIL_SAFETY_PORT:-8001}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-only-cil-safety-secret-change-me-0123456789}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      RECONCILIATION_WINDOW_DAYS: ${RECONCILIATION_WINDOW_DAYS:-7}
+    volumes:
+      - cil-safety-db:/app/var
+    restart: unless-stopped
+
+  # Placeholders for shared integration (uncomment and adjust when Teams A/C publish images):
+  # compound-registry:          # Team A
+  #   build: ./services/compound-registry
+  #   ports: ["8002:8000"]
+  # onerayze:                   # Team C
+  #   build: ./services/onerayze
+  #   ports: ["8003:8000"]
   #   environment:
-  #     - STUDY_ID=RZ-SIM-001
-  #     - PYTHONPATH=/app/services/cil-safety
+  #     CIL_SAFETY_URL: http://cil-safety:8000/api/v1/ai/cil-safety
+  #   depends_on:
+  #     cil-safety:
+  #       condition: service_healthy
+
+volumes:
+  cil-safety-db:

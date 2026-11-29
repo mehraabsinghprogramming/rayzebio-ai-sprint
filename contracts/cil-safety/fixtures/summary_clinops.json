@@ -1,0 +1,81 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-clinops"
+    },
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/summary/ae-by-grade"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "filters": {
+          "arm": null,
+          "site": null,
+          "term": null
+        },
+        "grade_source": "investigator-reported AETOXGR",
+        "items": [
+          {
+            "grade_1": 62,
+            "grade_2": 56,
+            "grade_3": 26,
+            "grade_4": 9,
+            "site": "SITE01",
+            "subjects_with_ae": 30,
+            "total": 153
+          },
+          {
+            "grade_1": 61,
+            "grade_2": 56,
+            "grade_3": 24,
+            "grade_4": 14,
+            "site": "SITE02",
+            "subjects_with_ae": 30,
+            "total": 155
+          },
+          {
+            "grade_1": 55,
+            "grade_2": 55,
+            "grade_3": 34,
+            "grade_4": 16,
+            "site": "SITE03",
+            "subjects_with_ae": 30,
+            "total": 160
+          },
+          {
+            "grade_1": 60,
+            "grade_2": 44,
+            "grade_3": 27,
+            "grade_4": 12,
+            "site": "SITE04",
+            "subjects_with_ae": 30,
+            "total": 143
+          }
+        ],
+        "page": 1,
+        "page_size": 25,
+        "total": 4,
+        "total_pages": 1,
+        "totals": {
+          "grade_1": 238,
+          "grade_2": 211,
+          "grade_3": 111,
+          "grade_4": 51,
+          "total": 611
+        },
+        "view": "site_counts"
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 2.271,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-clinops"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

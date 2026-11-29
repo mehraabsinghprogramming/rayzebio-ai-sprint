@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": null,
+    "headers": {},
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/summary/ae-by-grade"
+  },
+  "response": {
+    "body": {
+      "data": null,
+      "error": {
+        "code": "UNAUTHORIZED",
+        "details": [],
+        "message": "Missing bearer token."
+      },
+      "meta": {
+        "latency_ms": 0.467,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "8a804a8c-4f51-4f5f-9379-bba1b9789579"
+      },
+      "success": false
+    },
+    "status": 401
+  }
+}

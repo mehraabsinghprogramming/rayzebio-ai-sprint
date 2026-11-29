@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "LabGradeItem": {
+      "additionalProperties": false,
+      "properties": {
+        "analyte": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Analyte",
+          "type": "string"
+        },
+        "lb_seq": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lb Seq"
+        },
+        "lln": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lln"
+        },
+        "lln_unit": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lln Unit"
+        },
+        "original_unit": {
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Original Unit",
+          "type": "string"
+        },
+        "original_value": {
+          "title": "Original Value",
+          "type": "number"
+        },
+        "usubjid": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usubjid"
+        }
+      },
+      "required": [
+        "analyte",
+        "original_value",
+        "original_unit"
+      ],
+      "title": "LabGradeItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/LabGradeItem"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "LabGradeBatchRequest",
+  "type": "object"
+}

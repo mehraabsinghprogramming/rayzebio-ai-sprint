@@ -1,0 +1,67 @@
+{
+  "request": {
+    "body": null,
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-data_manager"
+    },
+    "method": "GET",
+    "path": "/api/v1/ai/cil-safety/data-quality/flags?flag_type=RECONCILIATION_GAP&page_size=3"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "counts_by_type": {
+          "RECONCILIATION_GAP": 15
+        },
+        "items": [
+          {
+            "created_at": "2026-11-28T04:48:28+00:00",
+            "entity_id": "116",
+            "entity_type": "LB",
+            "flag_id": "RECONCILIATION_GAP:LB:116",
+            "flag_type": "RECONCILIATION_GAP",
+            "message": "Grade 4 platelets: expected AE 'Thrombocytopenia'. No AE coded CIL-AE-001 for this subject within +/-7 days. Potential missing AE report; requires physician review.",
+            "severity": "HIGH",
+            "site": "SITE02",
+            "usubjid": "RZ-SIM-001-SITE02-0001"
+          },
+          {
+            "created_at": "2026-11-28T04:48:28+00:00",
+            "entity_id": "1552",
+            "entity_type": "LB",
+            "flag_id": "RECONCILIATION_GAP:LB:1552",
+            "flag_type": "RECONCILIATION_GAP",
+            "message": "Grade 4 neutrophils: expected AE 'Neutropenia'. No AE coded CIL-AE-002 for this subject within +/-7 days. Potential missing AE report; requires physician review.",
+            "severity": "HIGH",
+            "site": "SITE04",
+            "usubjid": "RZ-SIM-001-SITE04-0017"
+          },
+          {
+            "created_at": "2026-11-28T04:48:28+00:00",
+            "entity_id": "2074",
+            "entity_type": "LB",
+            "flag_id": "RECONCILIATION_GAP:LB:2074",
+            "flag_type": "RECONCILIATION_GAP",
+            "message": "Grade 3 haemoglobin: expected AE 'Anaemia'. No AE coded CIL-AE-004 for this subject within +/-7 days. Potential missing AE report; requires physician review.",
+            "severity": "HIGH",
+            "site": "SITE01",
+            "usubjid": "RZ-SIM-001-SITE01-0024"
+          }
+        ],
+        "page": 1,
+        "page_size": 3,
+        "total": 15,
+        "total_pages": 5
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 1.707,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-data_manager"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

@@ -27,7 +27,7 @@ dev = [
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["services/cil-safety/ml/tests"]
+testpaths = ["services/cil-safety/ml/tests", "services/cil-safety/tests"]
 pythonpath = ["services/cil-safety"]
 addopts = "-ra --strict-markers"
 

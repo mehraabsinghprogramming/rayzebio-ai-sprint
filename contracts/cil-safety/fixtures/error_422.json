@@ -1,0 +1,36 @@
+{
+  "request": {
+    "body": {
+      "items": []
+    },
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-safety_physician"
+    },
+    "method": "POST",
+    "path": "/api/v1/ai/cil-safety/ae/code"
+  },
+  "response": {
+    "body": {
+      "data": null,
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "details": [
+          {
+            "field": "items",
+            "message": "List should have at least 1 item after validation, not 0",
+            "type": "too_short"
+          }
+        ],
+        "message": "Request validation failed."
+      },
+      "meta": {
+        "latency_ms": 1.339,
+        "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
+        "request_id": "fixture-safety_physician"
+      },
+      "success": false
+    },
+    "status": 422
+  }
+}

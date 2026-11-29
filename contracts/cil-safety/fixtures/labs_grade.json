@@ -1,0 +1,109 @@
+{
+  "request": {
+    "body": {
+      "items": [
+        {
+          "analyte": "PLATELETS",
+          "lln": 150000,
+          "original_unit": "/µL",
+          "original_value": 45000
+        },
+        {
+          "analyte": "HAEMOGLOBIN",
+          "lln": 120,
+          "original_unit": "g/L",
+          "original_value": 75
+        },
+        {
+          "analyte": "CREATININE",
+          "original_unit": "µmol/L",
+          "original_value": 300
+        }
+      ]
+    },
+    "headers": {
+      "Authorization": "Bearer <dev-token>",
+      "X-Request-ID": "fixture-safety_physician"
+    },
+    "method": "POST",
+    "path": "/api/v1/ai/cil-safety/labs/grade"
+  },
+  "response": {
+    "body": {
+      "data": {
+        "count": 3,
+        "graded_count": 2,
+        "results": [
+          {
+            "analyte": "PLATELETS",
+            "contradictory_lln": false,
+            "disclaimer": "CTCAE grading thresholds used are for demonstration only.",
+            "grade": 3,
+            "grade_label": "GRADE_3",
+            "grade_rationale": "Normalised 45000.0 /µL -> 45.0 10^9/L (factor 0.001). 25.0 <= 45.0 < 50.0 10^9/L -> CTCAE Grade 3 Thrombocytopenia.",
+            "grading_status": "GRADED",
+            "lln": 150.0,
+            "lln_unit": null,
+            "original_lln": 150000.0,
+            "original_unit": "/µL",
+            "original_value": 45000.0,
+            "pending_clarification": false,
+            "requires_clinical_review": true,
+            "rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+            "unit_norm": "10^9/L",
+            "unit_supported": true,
+            "value_norm": 45.0
+          },
+          {
+            "analyte": "HAEMOGLOBIN",
+            "contradictory_lln": false,
+            "disclaimer": "CTCAE grading thresholds used are for demonstration only.",
+            "grade": 3,
+            "grade_label": "GRADE_3",
+            "grade_rationale": "Normalised 75.0 g/L -> 7.5 g/dL (factor 0.1). 7.5 < 8.0 g/dL -> CTCAE Grade 3 Anaemia (Grade 4 not graded in this sprint; clinical review recommended).",
+            "grading_status": "GRADED",
+            "lln": 12.0,
+            "lln_unit": null,
+            "original_lln": 120.0,
+            "original_unit": "g/L",
+            "original_value": 75.0,
+            "pending_clarification": false,
+            "requires_clinical_review": true,
+            "rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+            "unit_norm": "g/dL",
+            "unit_supported": true,
+            "value_norm": 7.5
+          },
+          {
+            "analyte": "CREATININE",
+            "contradictory_lln": false,
+            "disclaimer": "CTCAE grading thresholds used are for demonstration only.",
+            "grade": -2,
+            "grade_label": "PENDING",
+            "grade_rationale": "Creatinine CTCAE grading thresholds are PENDING clarification. CTCAE v5 tables require confirmation of: (a) baseline creatinine value, (b) whether to use fold-over-baseline or absolute ULN cutoffs, (c) canonical unit (mg/dL vs µmol/L). See docs/clarifications.md Q1.",
+            "grading_status": "PENDING_CLARIFICATION",
+            "lln": null,
+            "lln_unit": null,
+            "original_lln": null,
+            "original_unit": "µmol/L",
+            "original_value": 300.0,
+            "pending_clarification": true,
+            "requires_clinical_review": true,
+            "rule_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+            "unit_norm": "PENDING",
+            "unit_supported": true,
+            "value_norm": 300.0
+          }
+        ]
+      },
+      "error": null,
+      "meta": {
+        "latency_ms": 1.767,
+        "model_version": "CIL-CTCAE-SPRINT-v0.3-DEMO",
+        "request_id": "fixture-safety_physician"
+      },
+      "success": true
+    },
+    "status": 200
+  }
+}

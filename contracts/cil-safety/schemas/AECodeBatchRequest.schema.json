@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "AECodeItem": {
+      "additionalProperties": false,
+      "properties": {
+        "ae_seq": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Ae Seq",
+          "type": "string"
+        },
+        "study_id": {
+          "default": "RZ-SIM-001",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Study Id",
+          "type": "string"
+        },
+        "usubjid": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Usubjid",
+          "type": "string"
+        },
+        "verbatim": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Verbatim",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verbatim",
+        "ae_seq",
+        "usubjid"
+      ],
+      "title": "AECodeItem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AECodeItem"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "AECodeBatchRequest",
+  "type": "object"
+}
