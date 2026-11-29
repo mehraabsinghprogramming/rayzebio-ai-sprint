@@ -139,3 +139,15 @@ def test_logs_are_json_without_subject_ids(client, api, auth, capsys):
     assert SUBJ not in out
     assert "headache" not in out
     assert any(json.loads(line).get("route") == "/api/v1/ai/cil-safety/subjects/{usubjid}/timeline" for line in lines)
+
+
+def test_reconciliation_status_changes_are_audited(client, api, auth):
+    """GxP: a decision that flips a lab's reconciliation status leaves an audit trail per lab."""
+    items = client.get(api + "/audit-log?action=RECONCILIATION_STATUS_CHANGED&page_size=100",
+                       headers=auth("SAFETY_PHYSICIAN")).json()["data"]["items"]
+    if not items:
+        pytest.skip("no reconciliation status changed in this dataset")
+    rec = items[0]
+    assert rec["entity_type"] == "reconciliation_result"
+    assert rec["old_value"]["status"] != rec["new_value"]["status"]
+    assert rec["actor_role"] == "SAFETY_PHYSICIAN" and rec["reason"].startswith("Recomputed after")

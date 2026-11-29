@@ -8,7 +8,7 @@
   "response": {
     "body": {
       "data": {
-        "contract_version": "0.1.0",
+        "contract_version": "0.1.1",
         "database": {
           "ok": true,
           "row_counts": {
@@ -26,14 +26,14 @@
           "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
           "ok": true
         },
-        "service_version": "CIL-SVC-v0.1.0",
+        "service_version": "CIL-SVC-v0.1.1",
         "status": "ok"
       },
       "error": null,
       "meta": {
-        "latency_ms": 1.755,
+        "latency_ms": 1.975,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
-        "request_id": "085aa7f1-bd73-47c7-9fd2-be5b6d7b465b"
+        "request_id": "a050bde1-db71-4f6a-9e5e-06cc445106ad"
       },
       "success": true
     },

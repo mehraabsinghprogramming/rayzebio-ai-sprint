@@ -196,3 +196,14 @@ def test_committed_openapi_matches_code():
     committed = json.loads((REPO_ROOT / "contracts" / "cil-safety" / "openapi.json").read_text(encoding="utf-8"))
     assert committed == json.loads(json.dumps(build_openapi(), sort_keys=True)), \
         "contracts/cil-safety/openapi.json is stale: run scripts/export_contracts.py"
+
+
+def test_openapi_declares_bearer_auth_for_swagger(client):
+    spec = client.get("/openapi.json").json()
+    assert spec["components"]["securitySchemes"]["BearerJWT"] == {
+        "type": "http", "scheme": "bearer",
+        "description": "HS256 JWT with claims sub, role, exp. Mint one with scripts/make_dev_token.py."}
+    timeline = next(v for k, v in spec["paths"].items() if k.endswith("/timeline"))["get"]
+    assert {"BearerJWT": []} in timeline["security"]
+    health = next(v for k, v in spec["paths"].items() if k.endswith("/health"))["get"]
+    assert "security" not in health

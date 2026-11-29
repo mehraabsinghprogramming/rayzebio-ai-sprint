@@ -2,19 +2,14 @@
 
 from __future__ import annotations
 
-import sqlite3
 from datetime import date
 
 import pytest
 
 from app.reconciliation import engine
 from app.reconciliation.dates import parse_date_range, study_day
-from ml.evaluation.reconciliation_eval import (
-    extract_synthetic_reconciliation_gold,
-    load_reconciliation_scenarios,
-    score_reconciliation_predictions,
-)
-from ml.lab import prepare_lab_reconciliation_outputs
+from app.reconciliation.evaluation import run_shared_scenario, score_database
+from ml.evaluation.reconciliation_eval import load_reconciliation_scenarios
 
 
 # ---------------------------------------------------------------- dates
@@ -80,25 +75,9 @@ def test_pending_grade_and_below_threshold_are_not_flagged():
 
 
 # ---------------------------------------------------------------- shared scenarios
-def _run_scenario(s):
-    lbs = [s["lb_record"], *s.get("companion_lb_records", [])]
-    recs = prepare_lab_reconciliation_outputs(lbs, min_grade=3)
-    labs = [engine.LabInput(r.lb_seq, r.usubjid, r.lbdtc, int(r.grade), r.eligible_for_reconciliation,
-                            r.is_unresolved, r.matching_term_id) for r in recs]
-    aes = []
-    for a in s["candidate_ae_records"]:
-        confirmed = bool(a.get("CODED_TERM_ID")) and a.get("REVIEW_STATUS") in ("AUTO_CODED", "CONFIRMED")
-        aes.append(engine.AEInput(
-            a["AESEQ"], a["USUBJID"], a.get("AESTDTC", ""), a.get("AEENDTC") or "",
-            a.get("CODED_TERM_ID") if confirmed else None, (), confirmed,
-            a.get("AEONGO") == "Y" or not a.get("AEENDTC"),
-        ))
-    return engine.reconcile(labs, aes)[0]
-
-
 @pytest.mark.parametrize("scenario", load_reconciliation_scenarios(), ids=lambda s: s["scenario_id"])
 def test_shared_reconciliation_scenarios(scenario):
-    res, exp = _run_scenario(scenario), scenario["expected"]
+    res, exp = run_shared_scenario(scenario), scenario["expected"]
     assert res.status == exp["expected_reconciliation_status"]
     assert res.is_gap == exp["is_gap"]
     assert res.requires_human_review == exp["requires_human_review"]
@@ -113,18 +92,12 @@ def test_full_study_reconciliation_against_planted_gaps(client, settings, study_
     Strict mode: only UNRECONCILED_GAP counts as a predicted gap. Pending/indeterminate
     rows are routed to human review and counted as not-a-gap here.
     """
-    labs, gold, summary = extract_synthetic_reconciliation_gold(
-        lb_csv_path=study_dirs["synthetic"] / "lb.csv",
-        ground_truth_json_path=study_dirs["ground_truth"] / "ground_truth_metadata.json",
-    )
-    conn = sqlite3.connect(settings.database_path)
-    rows = conn.execute("SELECT usubjid, lbseq, status FROM reconciliation_results").fetchall()
-    conn.close()
-    preds = [{"usubjid": u, "lb_seq": s, "is_gap": st == engine.UNRECONCILED_GAP}
-             for u, s, st in rows if not st.startswith("EXCLUDED")]
-    report = score_reconciliation_predictions(lab_records=labs, gold_gap_keys=gold, predicted_results=preds)
+    result = score_database(settings.database_path, study_dirs["synthetic"] / "lb.csv",
+                            study_dirs["ground_truth"] / "ground_truth_metadata.json")
+    strict, review = result["scores"]["strict"], result["scores"]["flagged_for_review"]
 
-    assert summary["eligible_severe_rows"] == 45 and summary["gold_gaps"] == 15
-    assert report.full_denominator_verified, report.errors
-    assert report.recall == 1.0          # no planted missing AE is missed
-    assert report.precision >= 0.9       # measured 1.0 on seed 42 (see docs/service-notes.md)
+    assert result["gold_summary"]["eligible_severe_rows"] == 45 and result["gold_summary"]["gold_gaps"] == 15
+    assert strict["full_denominator_verified"], strict["errors"]
+    assert strict["recall"] == 1.0          # no planted missing AE is missed
+    assert strict["precision"] >= 0.9       # measured 1.0 on seed 42 (docs/reconciliation-evaluation.json)
+    assert review["recall"] == 1.0          # routing to review never hides a gap

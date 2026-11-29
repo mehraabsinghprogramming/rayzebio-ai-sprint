@@ -552,7 +552,7 @@
       },
       "error": null,
       "meta": {
-        "latency_ms": 1.965,
+        "latency_ms": 1.932,
         "model_version": "CIL-AE-HYBRID-v0.4-DEMO",
         "request_id": "fixture-clinical_scientist"
       },

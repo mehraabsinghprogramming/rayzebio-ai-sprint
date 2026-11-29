@@ -13,7 +13,7 @@ services:
     build:
       context: .
       dockerfile: services/cil-safety/Dockerfile
-    image: rayzebio/cil-safety:0.1.0
+    image: rayzebio/cil-safety:0.1.1
     container_name: cil-safety
     ports:
       - "${CIL_SAFETY_PORT:-8001}:8000"
