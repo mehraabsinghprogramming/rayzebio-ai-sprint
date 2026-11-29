@@ -25,7 +25,8 @@ services/cil-safety/
 │   ├── audit/                  # append-only audit writer
 │   └── middleware/             # X-Request-ID, latency, structured access log
 ├── tests/                      # API, security, workflow, reconciliation tests
-├── scripts/                    # make_dev_token.py, export_contracts.py, demo.sh
+├── scripts/                    # seed.py, make_dev_token.py, evaluate_reconciliation.py,
+│                               # export_contracts.py, demo.sh
 ├── Dockerfile
 └── requirements-service.txt
 ```
@@ -36,9 +37,12 @@ services/cil-safety/
 uv python install 3.11
 uv venv .venv --python 3.11
 uv pip install --python .venv/bin/python -r requirements.txt -r services/cil-safety/requirements-service.txt
-# seeded study inputs (gitignored)
-.venv/bin/python services/cil-safety/ml/data_gen/run_generator.py --seed 42 --output-dir data/synthetic
+# seed: generate the study (seed 42, gitignored) and build the DB in one step
+cd services/cil-safety && ../../.venv/bin/python scripts/seed.py --reset && cd ../..
 ```
+
+`scripts/seed.py` options: `--seed N`, `--reset` (wipe DB; use before each demo rehearsal),
+`--skip-generate` (reuse existing CSVs), `--data-dir PATH`.
 
 Run from the repository root unless noted.
 
@@ -54,7 +58,8 @@ On first start the service loads `data/synthetic/*.csv` (falling back to the 8-r
 and builds data-quality flags into `services/cil-safety/var/cil_safety.db`. Delete that
 file to reload from scratch.
 
-Swagger UI: <http://localhost:8000/docs> → **Authorize** → paste a token:
+Swagger UI: <http://localhost:8000/docs> → **Authorize** (lock icon, `BearerJWT`) → paste a token
+(the raw token, without the word `Bearer`):
 
 ```bash
 cd services/cil-safety
@@ -79,7 +84,18 @@ truth, so the container only sees runtime inputs. The SQLite file lives in the
 .venv/bin/python -m pytest -q                                     # ML + service
 ```
 
-Tests generate their own seeded dataset in a temp dir and use a fresh DB per module.
+Tests generate their own seeded dataset in a temp dir and use a fresh DB per module;
+`tests/test_fixture_e2e.py` runs the whole flow on the tracked 8-row `data/fixtures/` only.
+
+## Evaluate reconciliation
+
+```bash
+cd services/cil-safety && ../../.venv/bin/python scripts/evaluate_reconciliation.py --seed 42
+```
+
+Regenerates the study in a temp dir, loads it through the real service path, scores every
+severe lab against the planted gaps with Mehraab's independent scorer, runs the 9 shared
+scenarios and writes `docs/reconciliation-evaluation.json` (results: `docs/evaluation-report.md` §9).
 
 ## API (base `/api/v1/ai/cil-safety`)
 
@@ -98,6 +114,8 @@ Tests generate their own seeded dataset in a temp dir and use a fresh DB per mod
 | GET | `/audit-log` | PHYSICIAN, DATA_MANAGER | **proposed path**; read-only |
 
 Every response: `{"success", "data", "error", "meta": {"request_id", "model_version", "latency_ms"}}`.
+Audit actions: `DATA_LOADED`, `AE_CODED`, `AE_CODE_CONFIRMED`, `AE_CODE_OVERRIDDEN`,
+`RECONCILIATION_STATUS_CHANGED` (one per lab whose status a decision changed).
 Errors: `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 *_NOT_FOUND`, `409 REVIEW_ITEM_ALREADY_RESOLVED`,
 `422 VALIDATION_ERROR | UNKNOWN_TERM | CONFIRM_REQUIRES_TERM`, `500 INTERNAL_ERROR`. No stack traces.
 Lists: `page` (≥1), `page_size` (1–100), `sort=field` / `sort=-field`.

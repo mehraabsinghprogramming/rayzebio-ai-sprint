@@ -668,3 +668,32 @@ creatinine handling (Q1); Compose ports/service names with Teams A/C.
 
 **Next task / owner:** Mehraab reviews `feature/cil-service` (Tanmay); both rehearse the demo
 with `services/cil-safety/scripts/demo.sh` (shared); Tanmay requests lead approval of contract items.
+
+---
+
+## 19. Service Layer — Final Gap Closure, Tanmay (Service Owner), 2026-11-30
+
+**Owner / branch:** Tanmay Kataria · `feature/cil-service-final` · base `bac1192` (main after PR #10)
+
+Gap analysis against the official Team B brief (`RayzeBio_AI-ML_Sprint_Team_B_CIL.pdf`) after PR #10, and what this branch closes:
+
+| Brief requirement | Gap found | Fix |
+|---|---|---|
+| Demo "through the API (Swagger UI is fine)" with a forbidden role | Swagger had no Authorize button (auth header read manually) | `HTTPBearer` scheme `BearerJWT` declared on all protected routes; health stays public |
+| Audit "any action that creates or changes a record" | Reconciliation statuses changed by a decision were not audited | `RECONCILIATION_STATUS_CHANGED` entry per changed lab (old → new status, actor, reason) |
+| Reconciliation "precision and recall reported against planted gaps" | Numbers only in service notes; eval report said backend "pending" | `scripts/evaluate_reconciliation.py` + `docs/reconciliation-evaluation.json`; `docs/evaluation-report.md` §9 with real failure examples |
+| "At least one end-to-end test on a fixture" | Tracked-fixture fallback path untested | `tests/test_fixture_e2e.py` (service runs on `data/fixtures/` only) |
+| Deliverable `README.md`: purpose, run, test, examples | No root README | `README.md` with results table and limitations |
+| Generator/seed "reproducible", "starts with one command" | Local run needed several manual steps | `scripts/seed.py` (`--reset`, `--skip-generate`) via a shared `app/database/bootstrap.py` |
+
+Contract bumped to **0.1.1** (non-breaking: security scheme declaration + new audit action; changelog in `contracts/cil-safety/README.md`).
+
+**Commands run / actual results (30 Nov, Python 3.11.18):**
+- `pytest services/cil-safety/tests -q` → 128 passed; full repo `pytest -q` → 228 passed, 0 failed.
+- `scripts/evaluate_reconciliation.py --seed 42` → strict precision 1.000 / recall 1.000 (15/0/0/30); flagged-for-review precision 0.833 / recall 1.000; scenarios 9/9.
+- `scripts/seed.py --reset` → DM 120, EX 421, AE 611, LB 2400; 15 gaps, 27 matched, 3 pending AE confirmation, 480 creatinine excluded.
+- `docker compose up --build cil-safety` → healthy, OpenAPI v0.1.1 with `BearerJWT`; `scripts/demo.sh` exit 0 (only the intended 403/401 steps error); 0 subject IDs in container logs.
+
+**Not in Service Owner scope (reported, not changed):** AE top-1/top-3 on 300 hand-labelled verbatims is still unmeasured (`TEST_LOCKED` = 0 rows); development holdout is 70.0% / 83.0%, below the 0.85 / 0.95 targets.
+
+**Next / owner:** Mehraab reviews and merges before 11:00 IST code freeze (Tanmay to request); both rehearse `scripts/demo.sh` after `scripts/seed.py --reset`.

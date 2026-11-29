@@ -1,6 +1,6 @@
 # CIL Safety Service — design and permission notes
 
-Author: Tanmay (Service Owner) · Date: 2026-11-28 · Contract: v0.1.0 (proposed)
+Author: Tanmay (Service Owner) · Date: 2026-11-28 · Contract: v0.1.1 (proposed)
 
 ## 1. Objective and actors
 
@@ -52,6 +52,9 @@ Decisions:
 
 ### Measured (seed 42, all 45 severe labs, Mehraab's independent scorer)
 
+Reproduce with `scripts/evaluate_reconciliation.py` (writes `docs/reconciliation-evaluation.json`);
+full write-up with failure examples in `docs/evaluation-report.md` §9.
+
 Run on 2026-11-28 with `CIL-AE-HYBRID-v0.4-DEMO`:
 
 | Scoring mode | TP | FP | FN | TN | Precision | Recall |
@@ -80,7 +83,8 @@ correct on the synthetic design, not that it generalises to real data.
 - JWT HS256 (`sub`, `role`, `exp` required). 401 vs 403 as per the brief.
 - Permission matrix: `contracts/cil-safety/permission-matrix.md`.
 - Audit: append-only table (DB triggers block UPDATE/DELETE). Actions: `DATA_LOADED`,
-  `AE_CODED`, `AE_CODE_CONFIRMED`, `AE_CODE_OVERRIDDEN`, each with actor, role,
+  `AE_CODED`, `AE_CODE_CONFIRMED`, `AE_CODE_OVERRIDDEN`, and `RECONCILIATION_STATUS_CHANGED`
+  (one entry per lab whose derived status a request changed), each with actor, role,
   UTC timestamp, request id, old value, new value, reason. Values are codes and
   statuses, not verbatim text.
 - A model re-run never overwrites a physician decision.
