@@ -39,6 +39,10 @@ def _clean_validation_errors(exc: RequestValidationError) -> list[dict]:
 
 def create_app(settings: Optional[Settings] = None, ml: Optional[MLGateway] = None) -> FastAPI:
     settings = settings or load_settings()
+    # Configure JSON logging at import time: uvicorn sets up its plain-text loggers before
+    # importing the app and logs "Started server process" afterwards, so doing this only in
+    # lifespan left the first startup lines unstructured.
+    configure_logging(settings.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

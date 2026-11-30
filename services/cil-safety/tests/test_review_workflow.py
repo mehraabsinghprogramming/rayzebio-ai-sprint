@@ -151,3 +151,30 @@ def test_reconciliation_status_changes_are_audited(client, api, auth):
     assert rec["entity_type"] == "reconciliation_result"
     assert rec["old_value"]["status"] != rec["new_value"]["status"]
     assert rec["actor_role"] == "SAFETY_PHYSICIAN" and rec["reason"].startswith("Recomputed after")
+
+
+def test_uvicorn_startup_lines_are_json():
+    """Real uvicorn process: every stdout/stderr line, including startup banners, is JSON."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time
+    from pathlib import Path
+
+    service_dir = Path(__file__).resolve().parents[1]
+    env = {**os.environ, "LOAD_DATA_ON_STARTUP": "false",
+           "DATABASE_PATH": str(service_dir / "var" / "logtest.db")}
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8765", "--no-access-log"],
+        cwd=service_dir, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        time.sleep(9)  # model load + startup
+    finally:
+        proc.send_signal(signal.SIGINT)
+        out, _ = proc.communicate(timeout=20)
+        for suffix in ("", "-wal", "-shm"):
+            Path(env["DATABASE_PATH"] + suffix).unlink(missing_ok=True)
+    lines = [line for line in out.splitlines() if line.strip()]
+    assert any("Application startup complete" in line for line in lines), out
+    assert all(line.startswith("{") and json.loads(line) for line in lines), out
