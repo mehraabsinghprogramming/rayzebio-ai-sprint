@@ -87,6 +87,20 @@ truth, so the container only sees runtime inputs. The SQLite file lives in the
 Tests generate their own seeded dataset in a temp dir and use a fresh DB per module;
 `tests/test_fixture_e2e.py` runs the whole flow on the tracked 8-row `data/fixtures/` only.
 
+## Pre-demo live verification
+
+```bash
+docker compose down -v && docker compose up -d --build cil-safety
+.venv/bin/python services/cil-safety/scripts/verify_live.py      # 102 black-box checks, exit 1 on failure
+docker compose down -v && docker compose up -d cil-safety        # reset before the real demo
+```
+
+Covers health/OpenAPI/envelope, every 401 case, all 40 role × endpoint cells, AE coding
+(including 0 low-confidence auto-codes), 60+ lab boundary/unit cases against an independent
+re-implementation of the CTCAE table, timelines, summary filters, flag paging, an
+independent gap oracle (ground-truth labels + ±7 days), review/override/409, audit
+contents, DB-level append-only, and log privacy. It mutates the DB, hence the reset.
+
 ## Evaluate reconciliation
 
 ```bash
