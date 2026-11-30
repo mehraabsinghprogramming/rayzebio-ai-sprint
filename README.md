@@ -39,9 +39,13 @@ Roles for tokens: `SAFETY_PHYSICIAN`, `CLINICAL_SCIENTIST`, `DATA_MANAGER`, `CLI
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q                              # ML + service suites
-.venv/bin/python -m pytest services/cil-safety/tests -q    # service only
+(cd services/cil-safety && ../../.venv/bin/python scripts/seed.py --reset)   # once: generates data/synthetic
+.venv/bin/python -m pytest -q                              # ML + service suites (228 tests)
+.venv/bin/python -m pytest services/cil-safety/tests -q    # service only; needs no seeding
 ```
+
+Two ML tests check the on-disk generated files, so run the seed step first on a fresh
+clone (verified on a clean checkout: 228 passed after seeding).
 
 ## Example requests
 
